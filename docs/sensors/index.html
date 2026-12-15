@@ -75,6 +75,10 @@
   }
   .demo-chart-wrap { width: 100%; height: 320px; }
   .demo-chart-legend { display: flex; gap: var(--space-5); margin-top: var(--space-3); font-size: var(--text-sm); color: var(--text-muted); flex-wrap: wrap; }
+
+  /* Scoped to this page only (not the shared .btn-primary everywhere else) -
+     this is the section's one call to action and should read as such. */
+  .btn-simulation-cta { padding: 16px 30px; font-size: 1.05rem; border-radius: 999px; box-shadow: var(--shadow); }
   .demo-chart-legend .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
 </style>
 </head>
@@ -139,7 +143,17 @@
       crop/season-aware "critically low" status readout. Shown here as a periodically-regenerated
       snapshot (this site has no backend to poll); run <code>sensor_fake_api/app.py</code> yourself
       locally for a genuinely live, polling version.</p>
-    <p><a class="btn btn-primary" href="simulation.html">Open the simulation &rarr;</a></p>
+    <p><a class="btn btn-primary btn-simulation-cta" href="simulation.html">Open the simulation &rarr;</a></p>
+  </section>
+
+  <section class="sensors-section">
+    <h2>Try it: a fuller live operational dashboard</h2>
+    <p>A richer preview than the simulation above - the same map, but with a draw-to-analyze
+      area-stats tool, a year-over-year NDVI/NDMI ranking, and a sensor-vs-satellite correlation
+      view, adapted from an internal reference build (<code>reference/fop-groningen/</code> in the
+      repo) and restyled onto Devinska's own pilot plot. It runs the same way as the simulation
+      above - entirely in your browser, since this site has no backend to poll.</p>
+    <p><a class="btn btn-primary btn-simulation-cta" href="live-dashboard.html">Open the live dashboard &rarr;</a></p>
   </section>
 
   <section class="sensors-section">
