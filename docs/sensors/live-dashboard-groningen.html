@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Live Operational Dashboard - Verdantis</title>
+<title>Live Operational Dashboard - Groningen - Verdantis</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Verdantis - a live operational-dashboard preview (draw-to-analyze area stats, year ranking, sensor-vs-satellite correlation) over the Devinska pilot plot.">
+<meta name="description" content="Verdantis - a live operational-dashboard preview (draw-to-analyze area stats, year ranking, sensor-vs-satellite correlation) backed by real Sentinel-2 statistics over a Groningen, NL field.">
 <link rel="icon" href="../assets/img/brand/logo-small.png">
 <link rel="apple-touch-icon" href="../assets/img/brand/logo-small.png">
 <link rel="stylesheet" href="../_template/assets/style.css">
@@ -47,15 +47,11 @@
     padding: 3px 10px; border-radius: 999px; margin-bottom: var(--space-5);
   }
 
-  /* --- Embedded dashboard (ported from reference/fop-groningen/dashboard/
-     index.html) ------------------------------------------------------
+  /* --- Embedded dashboard --------------------------------------------
      Restyled onto this site's own palette + rounded-card language instead
-     of that reference build's dark standalone theme, and its AOI swapped
-     from the reference's Groningen test area to Devinska's real pilot plot
-     (see docs/sensors/index.html's own hardcoded PLOT_BOUNDS for where that
-     number comes from). The map/draw-tool/tabs/chart wiring below is
-     otherwise unchanged from that reference build - see this page's own
-     <script> for what's genuinely interactive vs. browser-simulated. */
+     of its original dark standalone theme. The Sentinel-2 layer here is
+     real (not synthetic) - see this page's own <script> for what's
+     genuinely live vs. browser-simulated. */
   .fop-card {
     background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
     box-shadow: var(--shadow); overflow: hidden;
@@ -119,17 +115,16 @@
 
 <div class="sim-body">
   <span class="eyebrow">Sensors &amp; Services</span>
-  <h1>Live operational dashboard</h1>
+  <h1>Live operational dashboard &middot; Groningen</h1>
   <p class="lede">
-    A preview of a fuller operational picture than the sensor-network simulation above - a
-    map with a draw-to-analyze tool, year-over-year NDVI/NDMI ranking, and a sensor-vs-satellite
-    correlation view - adapted from an internal reference build (<code>reference/fop-groningen/</code>
-    in the repo) and restyled onto Devinska's own pilot plot. Like that simulation, this site has
-    no backend to poll, so the dashboard falls back to the same clearly-flagged DEMO mode the
-    reference build uses automatically whenever it can't reach one. Draw a rectangle or polygon
-    on the map to try the area-stats tool.
+    The same operational dashboard as the Devinska preview below, over a 5&times;5 km field
+    near Groningen, the Netherlands - a map with a draw-to-analyze tool, year-over-year
+    NDVI/NDMI ranking, and a sensor-vs-satellite correlation view. The Sentinel-2 layer here is
+    real satellite-derived vegetation and moisture data, not a placeholder. This site has no
+    backend to poll, so the live-sensor feed below is still simulated in your browser. Draw a
+    rectangle or polygon on the map to try the area-stats tool.
   </p>
-  <span class="demo-badge">Demo &middot; simulated sensors + synthetic Sentinel-2 grid, generated in your browser</span>
+  <span class="demo-badge">Live Sentinel-2 statistics &middot; simulated sensors (no backend)</span>
 
   <div class="fop-card">
     <div class="fop-app">
@@ -197,12 +192,11 @@
 
   <p class="note">
     <strong>What's real vs. simulated here</strong> - the map, draw tool, tabs, and chart wiring
-    are all genuinely functional; the sensor readings and Sentinel-2 grid underneath them are
-    generated in-browser (see <code>startDemo()</code> and <code>syntheticGrid()</code> in this
-    page's own script) because there's no backend for this static site to poll - the same
-    constraint the "Live dashboard demonstration" chart above explains. Point it at a real
-    backend (<code>reference/fop-groningen/</code> ships one - FastAPI + SSE streaming) via
-    <code>?api=https://your-backend</code> and it switches over to LIVE automatically.
+    are all genuinely functional, and the Sentinel-2 NDVI/NDMI grid and year ranking are real
+    satellite statistics for this field, not synthetic placeholders. The live-sensor feed is
+    still simulated in your browser, because there's no backend for this static site to poll.
+    See the <a href="live-dashboard-devinska.html">Devinska preview</a> for the same dashboard
+    over the actual Verdantis pilot plot.
   </p>
 </div>
 
@@ -212,9 +206,9 @@
 // ------------------------------------------------------------------ config
 const qs = new URLSearchParams(location.search);
 const API = (qs.get("api") ?? window.FOP_API ?? document.body.dataset.api ?? "").replace(/\/$/, "");
-// Fallback AOI = Devinska's own pilot plot (same PLOT_BOUNDS as
-// docs/sensors/index.html), not the reference build's Groningen test area.
-const DEFAULT_AOI = { name: "Devinska Nova Ves – Verdantis pilot plot", bbox: [16.976556, 48.218328, 16.991429, 48.227495] };
+// Fallback AOI = the Groningen, NL field this dashboard's real Sentinel-2
+// statistics were generated for (5x5 km around 53.270N 6.680E).
+const DEFAULT_AOI = { name: "Groningen, NL field", bbox: [6.642448, 53.247391, 6.717552, 53.292609] };
 const KIND_COLOR = { measured: "#1f7a8c", model: "#c07a20", simulated: "#57655c", virtual: "#57655c" };
 const S = { mode: "connecting", aoi: null, sensors: new Map(), selected: null, grid: null, gridLayer: null,
             year: null, index: "ndvi", drawn: null, areaRows: [], buffers: new Map() };
@@ -419,7 +413,7 @@ function startDemo() {
 
 // ------------------------------------------------------------------ S2 grid
 async function loadGrid() {
-  for (const url of [API + "/data/s2/grid.json", "./data/s2/grid.json"]) {
+  for (const url of [API + "/data/s2/grid.json", "./data/groningen/s2/grid.json"]) {
     try { return await getJSON(url); } catch { /* try next */ }
   }
   return syntheticGrid();
@@ -546,7 +540,7 @@ const yearsChart = new Chart($("yearsChart"), { type: "line", data: { datasets: 
               y: { title: { display: true, text: "AOI median NDVI", color: "#57655c" }, ticks: { color: "#57655c" } } } } });
 async function renderYears() {
   let sum = null;
-  if (!S.grid.meta.synthetic) { try { sum = await getJSON(API + "/api/s2/summary"); } catch { try { sum = await getJSON("./data/s2/yearly_stats.json"); } catch {} } }
+  if (!S.grid.meta.synthetic) { try { sum = await getJSON(API + "/api/s2/summary"); } catch { try { sum = await getJSON("./data/groningen/s2/yearly_stats.json"); } catch {} } }
   if (sum) {
     $("yearsInfo").innerHTML = `Best <b style="color:var(--fop-good)">${sum.best}</b>, worst <b style="color:var(--fop-bad)">${sum.worst}</b>. Score: ${esc(sum.method)}.`;
     const byYear = {};
@@ -564,8 +558,8 @@ async function renderYears() {
   } else {
     const g = S.grid, rows = g.meta.years.map(y => ({ y, nd: stats(g.data[y].ndvi).mean, nm: stats(g.data[y].ndmi).mean }));
     $("yearsInfo").innerHTML = g.meta.synthetic
-      ? `<b style="color:var(--fop-model)">Synthetic data.</b> Run <code>reference/fop-groningen/scripts/s2_yearly_analysis.py</code> for the real ranking and time series.`
-      : `Only grid.json found – time series needs <code>yearly_stats.json</code>.`;
+      ? `<b style="color:var(--fop-model)">Synthetic demo data for this preview.</b>`
+      : `Time series not available for this preview.`;
     yearsChart.data.datasets = []; yearsChart.update();
     $("yearsTable").innerHTML = `<table><tr><th>year</th><th>NDVI</th><th>NDMI</th></tr>` + rows.map(r =>
       `<tr class="${r.y === g.meta.best ? "best" : r.y === g.meta.worst ? "worst" : ""}"><td>${r.y}</td><td>${fmt(r.nd)}</td><td>${fmt(r.nm)}</td></tr>`).join("") + `</table>`;
@@ -579,10 +573,9 @@ const cmpChart = new Chart($("cmpChart"), { type: "scatter", data: { datasets: [
               y: { title: { display: true, text: "S2", color: "#57655c" }, ticks: { color: "#57655c" } } } } });
 async function renderCompare() {
   let c = null;
-  try { c = await getJSON(API + "/api/compare"); } catch { try { c = await getJSON("./data/compare/compare.json"); } catch {} }
+  try { c = await getJSON(API + "/api/compare"); } catch { try { c = await getJSON("./data/groningen/compare/compare.json"); } catch {} }
   if (!c) {
-    $("cmpInfo").innerHTML = `No comparison yet. After collecting data run:<br><code>uv run --extra eo python reference/fop-groningen/scripts/compare_sensor_s2.py</code><br>
-      or immediately against history (ERA5-Land model):<br><code>... --source openmeteo-archive --start 2018-04-01 --end 2025-09-30</code>`;
+    $("cmpInfo").innerHTML = `No sensor-vs-satellite comparison available for this preview yet.`;
     return;
   }
   $("cmpInfo").innerHTML = `Source: <b>${esc(c.source)}</b> · ${esc(c.period.join(" → "))} · ±${c.tolerance_days} d<br>` + c.caveats.map(x => "• " + esc(x)).join("<br>");
@@ -612,7 +605,7 @@ async function renderCompare() {
   $("gridOn").onchange = e => e.target.checked ? S.gridLayer.addTo(map) : S.gridLayer.remove();
   buildGridLayer(); recolorGrid();
   const msgs = [];
-  if (S.grid.meta.synthetic) msgs.push("S2 layer is SYNTHETIC demo data – run reference/fop-groningen/scripts/s2_yearly_analysis.py for real Sentinel-2 statistics.");
+  if (S.grid.meta.synthetic) msgs.push("S2 layer is SYNTHETIC demo data for this preview.");
   if (!backend) msgs.push("No backend behind this static page – sensors below are SIMULATED in the browser.");
   banner(msgs.map(esc).join(" &nbsp;|&nbsp; "));
   if (backend) { try { await startLive(); } catch (e) { setStatus("off", "OFFLINE"); logLine("live start failed: " + e); } }
