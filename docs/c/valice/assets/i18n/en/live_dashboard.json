@@ -4,23 +4,5 @@
     "h1": "Live operational dashboard",
     "intro": "Draw any rectangle or polygon inside the plot's bounding box to get real per-pixel NDVI/NDWI statistics for exactly the area you draw, instead of only the plot's fixed shape - then explore how that area moved week by week within any one year."
   },
-  "tabs": {
-    "sensors": "Sensors",
-    "area": "Area stats",
-    "years": "Years",
-    "compare": "Sensor ↔ S2"
-  },
-  "area": {
-    "hint": "Draw a polygon or rectangle on the map (tools top-left). Yearly statistics come from the Sentinel-2 JJA (summer) median composite, per year.",
-    "within_year_title": "Within-year dynamics",
-    "within_year_hint": "Pick a year to see that drawn area's week-by-week NDVI/NDWI for the whole year.",
-    "within_year_select_label": "Year:"
-  },
-  "years": {
-    "title": "Best / worst years (whole AOI)"
-  },
-  "compare": {
-    "title": "Sensor vs satellite"
-  },
   "footer_html": "The map, draw tool, tabs, and chart wiring are all genuinely functional, and the Sentinel-2 NDVI/NDWI grid and year ranking are real satellite statistics for this plot's own bounding box, not synthetic placeholders. The simulated sensors shown here are simulated in your browser, because there's no backend for this static site to poll."
 }

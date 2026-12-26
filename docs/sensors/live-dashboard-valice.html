@@ -24,6 +24,14 @@
   .sim-topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: var(--text); text-decoration: none; }
   .sim-topbar .brand .mark { width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(135deg, var(--green) 0%, var(--teal) 100%); flex-shrink: 0; }
   .sim-body { max-width: 1200px; margin: 0 auto; padding: 10px clamp(20px, 5vw, 56px) 60px; }
+  /* Embed mode: this exact page is iframed into Valice's own client site
+     (docs/_template/live_dashboard.html, at the nav slot that used to
+     hold Sector Explorer) via ?embed=1 - the host page already has its
+     own header/nav/hero, so this page's own topbar/intro/badge/footnote
+     would just duplicate that chrome. Hide them and let .fop-card fill
+     the iframe edge-to-edge instead. */
+  body.embedded .embed-hide { display: none !important; }
+  body.embedded .sim-body { max-width: none; padding: 0; margin: 0; }
   .sim-body .eyebrow { display: block; margin-bottom: 10px; }
   .sim-body h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); margin: 0 0 14px; }
   .sim-body > p.lede { color: var(--text-muted); max-width: 78ch; font-size: 1.05rem; margin: 0 0 20px; }
@@ -73,6 +81,12 @@
   .fop-app .legend { position: absolute; bottom: 18px; left: 10px; z-index: 500; background: rgba(255,255,255,.92); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--text); }
   .fop-app .legend .bar { width: 170px; height: 8px; border-radius: 2px; margin: 3px 0; }
   .fop-app .mapctl { background: rgba(255,255,255,.92); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; color: var(--text); }
+  /* Leaflet.draw's default toolbar icons (30x30px) are easy to miss on a
+     map full of other controls - scale the whole bar (icons included,
+     since they're the element's own background-image) rather than
+     fighting the icon spritesheet's fixed background-position offsets. */
+  .fop-app .leaflet-draw-toolbar { transform: scale(1.45); transform-origin: top left; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .fop-app .leaflet-draw-toolbar a { border-radius: 4px; }
   .fop-app .leaflet-popup-content { font-size: 12px; } .fop-app .leaflet-popup-content table { color: #222; }
   @media (max-width: 900px) {
     .fop-app main { grid-template-columns: 1fr; grid-template-rows: 360px 460px; height: 820px; }
@@ -85,7 +99,7 @@
     width: 100%; height: 100%; display: flex; flex-direction: column;
     --fop-sidebar: clamp(440px, 34vw, 640px); --fop-btn-pad: 9px 16px; --fop-btn-font: 15px; --fop-nav-pad: 16px 8px;
   }
-  .fop-card:fullscreen .fop-app main { flex: 1; height: auto; }
+  .fop-card:fullscreen .fop-app main { flex: 1; height: auto; min-height: 0; }
   .fop-card:fullscreen .fop-app h2 { font-size: 19px; }
   .fop-card:fullscreen .fop-app table { font-size: 14px; }
   .fop-card:fullscreen .fop-app th, .fop-card:fullscreen .fop-app td { padding: 8px 10px; }
@@ -95,14 +109,14 @@
 </head>
 <body>
 
-<div class="sim-topbar">
+<div class="sim-topbar embed-hide">
   <a class="brand" href="../index.html"><span class="mark"></span> Verdantis</a>
 </div>
 
 <div class="sim-body">
-  <span class="eyebrow">Sensors &amp; Services</span>
-  <h1>Live operational dashboard &middot; Valice</h1>
-  <p class="lede">
+  <span class="eyebrow embed-hide">Sensors &amp; Services</span>
+  <h1 class="embed-hide">Live operational dashboard &middot; Valice</h1>
+  <p class="lede embed-hide">
     Draw any rectangle or polygon inside the Valice plot's bounding box to get real per-pixel
     NDVI/NDWI statistics for exactly the area you draw, instead of only the plot's fixed shape -
     then explore how that area moved week by week within any one year. The Sentinel-2 layer here
@@ -110,8 +124,8 @@
     (<code>build_live_explorer_grid.py</code>). This site has no backend to poll, so the 3 field
     sensors shown below are simulated in your browser.
   </p>
-  <span class="demo-badge">Live Sentinel-2 statistics &middot; 3 simulated sensors (no backend)</span>
-  <p><button class="btn btn-primary" id="fsToggle" type="button">Open fullscreen &#x2922;</button></p>
+  <span class="demo-badge embed-hide">Live Sentinel-2 statistics &middot; 3 simulated sensors (no backend)</span>
+  <p class="embed-hide"><button class="btn btn-primary" id="fsToggle" type="button">Open fullscreen &#x2922;</button></p>
 
   <div class="fop-card">
     <div class="fop-app">
@@ -151,12 +165,22 @@
             <div id="areaInfo"></div>
             <div class="chartbox"><canvas id="areaChart"></canvas></div>
             <div id="areaTable"></div>
-            <div class="row" style="margin-top:8px"><button class="b" id="dlArea">Download CSV</button></div>
+            <div class="row" style="margin-top:8px"><button class="b" id="dlArea">Download CSV</button>
+              <span class="muted small">includes sd/p10/p90 and plot-wide stats not shown above</span></div>
 
             <h3>Within-year dynamics</h3>
             <p class="muted small">Pick a year to see that drawn area's week-by-week NDVI/NDWI for the whole year.</p>
             <div class="row"><span class="small">Year:</span><select id="weekYearSel"></select></div>
             <div class="chartbox"><canvas id="weekChart"></canvas></div>
+
+            <h3>Compare two years</h3>
+            <p class="muted small">Overlay two years' week-by-week curves (by week of year) for the same drawn area.</p>
+            <div class="row">
+              <span class="small">A:</span><select id="cmpYearA"></select>
+              <span class="small">B:</span><select id="cmpYearB"></select>
+              <span class="small">Index:</span><select id="cmpYearIdx"><option value="ndvi">NDVI</option><option value="ndwi">NDWI</option></select>
+            </div>
+            <div class="chartbox"><canvas id="cmpYearChart"></canvas></div>
           </section>
 
           <section class="tab" id="tab-years">
@@ -175,7 +199,7 @@
     </div>
   </div>
 
-  <p class="note">
+  <p class="note embed-hide">
     <strong>What's real vs. simulated here</strong> - the map, draw tool, tabs, and chart wiring
     are all genuinely functional, and the Sentinel-2 NDVI/NDWI grid and year ranking are real
     satellite statistics for the Valice plot's own bounding box, not synthetic placeholders.
@@ -192,10 +216,11 @@
 (() => {
 "use strict";
 const qs = new URLSearchParams(location.search);
+if (qs.get("embed") === "1" || window.self !== window.top) document.body.classList.add("embedded");
 const API = (qs.get("api") ?? window.FOP_API ?? document.body.dataset.api ?? "").replace(/\/$/, "");
 const DEFAULT_AOI = { name: "Valice, SK plot", bbox: [20.197525, 48.444518, 20.210338, 48.45216] };
 const S = { aoi: null, sensors: new Map(), selected: null, grid: null, weeklyGrid: null, gridLayer: null,
-            year: null, index: "ndvi", drawn: null, areaRows: [], buffers: new Map() };
+            year: null, index: "ndvi", drawn: null, areaRows: [], areaRowsFull: [], buffers: new Map() };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -407,6 +432,17 @@ function meanOf(arr) {
   const v = arr.filter(x => x != null && isFinite(x));
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 }
+// Fuller stats than the UI shows (mean + residual only, per the brief
+// operational-picture table) - kept for CSV export only, for anyone who
+// wants the spread/variability behind that single mean number.
+function stats(arr) {
+  const v = arr.filter(x => x != null && isFinite(x));
+  if (!v.length) return { n: 0, mean: null, sd: null, p10: null, p90: null };
+  const m = v.reduce((a, b) => a + b, 0) / v.length;
+  const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length);
+  const s = [...v].sort((a, b) => a - b), q = p => s[Math.min(s.length - 1, Math.floor(p * s.length))];
+  return { n: v.length, mean: m, sd, p10: q(0.1), p90: q(0.9) };
+}
 function drawnRing() { return S.drawn ? S.drawn.getLatLngs()[0].map(p => [p.lng, p.lat]) : null; }
 function indicesInRing(lonArr, latArr, ring) {
   const xs = ring.map(r => r[0]), ys = ring.map(r => r[1]);
@@ -429,7 +465,7 @@ const areaChart = new Chart($("areaChart"), { type: "bar", data: { labels: [], d
     scales: { x: { ticks: { color: "#57655c" } }, y: { ticks: { color: "#57655c" } } } } });
 function renderArea() {
   if (!S.drawn || !S.grid) {
-    $("areaInfo").innerHTML = ""; $("areaTable").innerHTML = ""; areaChart.data.labels = []; areaChart.data.datasets = []; areaChart.update(); S.areaRows = []; return;
+    $("areaInfo").innerHTML = ""; $("areaTable").innerHTML = ""; areaChart.data.labels = []; areaChart.data.datasets = []; areaChart.update(); S.areaRows = []; S.areaRowsFull = []; return;
   }
   const ring = drawnRing(), g = S.grid, idx = indicesInRing(g.lon, g.lat, ring);
   const areaHa = (L.GeometryUtil?.geodesicArea ? L.GeometryUtil.geodesicArea(S.drawn.getLatLngs()[0]) : idx.length * g.meta.cell_m ** 2) / 1e4;
@@ -444,6 +480,21 @@ function renderArea() {
   const valid = rows.filter(r => r.ndvi_mean != null), sorted = [...valid].sort((a, b) => b.ndvi_mean - a.ndvi_mean);
   const best = sorted[0]?.year, worst = sorted.at(-1)?.year;
   S.areaRows = rows;
+  // Richer export-only rows (sd/p10/p90, cell counts, area) - not shown on
+  // the operational picture itself, only in the downloaded CSV.
+  S.areaRowsFull = g.meta.years.map(y => {
+    const ndviS = stats(idx.map(k => g.data[y].ndvi[k])), ndwiS = stats(idx.map(k => g.data[y].ndwi[k]));
+    const aoiNdviS = stats(g.data[y].ndvi), aoiNdwiS = stats(g.data[y].ndwi);
+    return {
+      year: y, area_ha: +areaHa.toFixed(2), cell_m: g.meta.cell_m, n_cells: idx.length,
+      ndvi_mean: ndviS.mean, ndvi_sd: ndviS.sd, ndvi_p10: ndviS.p10, ndvi_p90: ndviS.p90,
+      ndvi_residual_vs_plot_mean: (ndviS.mean == null || aoiNdviS.mean == null) ? null : ndviS.mean - aoiNdviS.mean,
+      ndwi_mean: ndwiS.mean, ndwi_sd: ndwiS.sd, ndwi_p10: ndwiS.p10, ndwi_p90: ndwiS.p90,
+      ndwi_residual_vs_plot_mean: (ndwiS.mean == null || aoiNdwiS.mean == null) ? null : ndwiS.mean - aoiNdwiS.mean,
+      plot_ndvi_mean: aoiNdviS.mean, plot_ndvi_sd: aoiNdviS.sd, plot_ndwi_mean: aoiNdwiS.mean, plot_ndwi_sd: aoiNdwiS.sd,
+      plot_n_cells: g.lon.length,
+    };
+  });
   $("areaInfo").innerHTML = `<div class="kv"><span>area</span><b>${fmt(areaHa, 1)} ha</b><span>S2 cells</span><b>${idx.length} × ${g.meta.cell_m} m</b>
     <span>best year</span><b style="color:var(--fop-good)">${best}</b><span>worst year</span><b style="color:var(--fop-bad)">${worst}</b></div>`;
   $("areaTable").innerHTML = `<table><tr><th>year</th><th>NDVI</th><th>Δ NDVI</th><th>NDWI</th><th>Δ NDWI</th></tr>` +
@@ -457,9 +508,9 @@ function renderArea() {
   areaChart.update();
 }
 $("dlArea").onclick = () => {
-  if (!S.areaRows.length) return;
-  const cols = Object.keys(S.areaRows[0]);
-  const csv = [cols.join(","), ...S.areaRows.map(r => cols.map(c => r[c] ?? "").join(","))].join("\n");
+  if (!S.areaRowsFull?.length) return;
+  const cols = Object.keys(S.areaRowsFull[0]);
+  const csv = [cols.join(","), ...S.areaRowsFull.map(r => cols.map(c => r[c] ?? "").join(","))].join("\n");
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: "area_stats.csv" });
   a.click(); URL.revokeObjectURL(a.href);
 };
@@ -475,12 +526,15 @@ const weekChart = new Chart($("weekChart"), {
 async function loadWeeklyGrid() {
   try { return await getJSON("./data/valice/s2/weekly_grid.json"); } catch { return null; }
 }
-function renderWeek() {
-  const wg = S.weeklyGrid, y = $("weekYearSel").value;
-  if (!wg || !S.drawn || !y) { weekChart.data.datasets = []; weekChart.update(); return; }
+// Week-by-week (ndvi, ndwi) points for one year, averaged over the
+// currently drawn area's weekly-grid cells - shared by the single-year
+// chart above and the two-year comparison chart below.
+function weekSeriesForYear(year) {
+  const wg = S.weeklyGrid, empty = { ndvi: [], ndwi: [] };
+  if (!wg || !S.drawn || !year) return empty;
   const ring = drawnRing(), idx = indicesInRing(wg.lon, wg.lat, ring);
-  if (!idx.length) { weekChart.data.datasets = []; weekChart.update(); return; }
-  const weeksInYear = wg.meta.weeks.filter(w => w.slice(0, 4) === String(y));
+  if (!idx.length) return empty;
+  const weeksInYear = wg.meta.weeks.filter(w => w.slice(0, 4) === String(year));
   const ndviPts = [], ndwiPts = [];
   weeksInYear.forEach(w => {
     const d = new Date(w), doy = Math.round((d - new Date(d.getUTCFullYear(), 0, 0)) / 864e5);
@@ -489,13 +543,38 @@ function renderWeek() {
     if (nd != null) ndviPts.push({ x: doy, y: nd });
     if (nw != null) ndwiPts.push({ x: doy, y: nw });
   });
+  return { ndvi: ndviPts, ndwi: ndwiPts };
+}
+function renderWeek() {
+  const series = weekSeriesForYear($("weekYearSel").value);
   weekChart.data.datasets = [
-    { label: "NDVI", data: ndviPts, borderColor: "#2c7a3c", borderWidth: 2, pointRadius: 2 },
-    { label: "NDWI", data: ndwiPts, borderColor: "#1f7a8c", borderWidth: 2, pointRadius: 2 },
+    { label: "NDVI", data: series.ndvi, borderColor: "#2c7a3c", borderWidth: 2, pointRadius: 2 },
+    { label: "NDWI", data: series.ndwi, borderColor: "#1f7a8c", borderWidth: 2, pointRadius: 2 },
   ];
   weekChart.update();
+  renderYearCompare();
 }
 $("weekYearSel").onchange = renderWeek;
+
+// ------------------------------------------------------------------ compare two years (within-year curves)
+const cmpYearChart = new Chart($("cmpYearChart"), {
+  type: "line", data: { datasets: [] },
+  options: { animation: false, maintainAspectRatio: false, parsing: false,
+    plugins: { legend: { labels: { color: "#57655c" } } },
+    scales: { x: { type: "linear", title: { display: true, text: "week of year", color: "#57655c" }, ticks: { color: "#57655c" } },
+              y: { title: { display: true, text: "mean over drawn area", color: "#57655c" }, ticks: { color: "#57655c" } } } }
+});
+function renderYearCompare() {
+  const yA = $("cmpYearA").value, yB = $("cmpYearB").value, idx = $("cmpYearIdx").value;
+  const sA = weekSeriesForYear(yA)[idx] || [], sB = weekSeriesForYear(yB)[idx] || [];
+  cmpYearChart.data.datasets = [
+    { label: String(yA), data: sA, borderColor: "#2c7a3c", borderWidth: 2, pointRadius: 2 },
+    { label: String(yB), data: sB, borderColor: "#c07a20", borderWidth: 2, pointRadius: 2 },
+  ];
+  cmpYearChart.options.scales.y.title.text = idx.toUpperCase() + " - mean over drawn area";
+  cmpYearChart.update();
+}
+$("cmpYearA").onchange = $("cmpYearB").onchange = $("cmpYearIdx").onchange = renderYearCompare;
 
 // ------------------------------------------------------------------ years tab
 const yearsChart = new Chart($("yearsChart"), { type: "line", data: { datasets: [] },
@@ -560,10 +639,14 @@ document.addEventListener("fullscreenchange", () => {
   $("idxSel").onchange = e => { S.index = e.target.value; recolorGrid(); };
   $("gridOn").onchange = e => e.target.checked ? S.gridLayer.addTo(map) : S.gridLayer.remove();
   $("weekYearSel").innerHTML = yrs.map(y => `<option>${y}</option>`).join("");
+  const yearOpts = (sel) => yrs.map(y => `<option ${y === sel ? "selected" : ""}>${y}</option>`).join("");
+  $("cmpYearA").innerHTML = yearOpts(yrs.at(-2) ?? yrs[0]);
+  $("cmpYearB").innerHTML = yearOpts(yrs.at(-1));
   buildGridLayer(); recolorGrid();
   startDemo();
   renderYears(); renderCompare();
   S.weeklyGrid = await loadWeeklyGrid();
+  renderWeek();
 })();
 })();
 </script>
