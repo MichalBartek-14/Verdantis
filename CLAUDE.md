@@ -78,12 +78,31 @@ python build_sector_explorer_data.py --client <slug>   # run AFTER pilot_histori
 python bfast_alert.py --client <slug>                  # independent - own bbox, own download
 python render_true_color.py --client <slug>            # independent - GeoTIFF -> hero photo PNG
 python ingest_sensor_data.py --client <slug>            # independent - sensor_uploads/<slug>/ -> outputs/<slug>/
+python build_live_explorer_grid.py --client <slug>      # independent - own bbox, own download (Live Dashboard + historical.html's weekly imagery)
 python publish_site.py --client <slug>                 # outputs/<slug>/ -> docs/c/<slug>/
 ```
 First run of any script that talks to openEO opens an interactive OIDC device-code login
 (browser popup, or a URL+code printed to the console if headless); the token is then
 cached locally and shared across every client, so this is normally a one-time prompt per
 machine, not per client.
+
+**Manual scripts** (not part of the regular `pilot_historical_analysis.py -> ... ->
+publish_site.py` pipeline - run by hand, as needed, nothing downstream depends on their
+output):
+```bash
+python inspect_live_explorer_cube.py --client <slug> --list              # every cached week's date
+python inspect_live_explorer_cube.py --client <slug> --date YYYY-MM-DD   # nearest cached week -> PNG
+```
+For when a client/farmer asks for the concrete imagery behind one specific date, not just
+the aggregated JSON stats the Live Dashboard/historical.html show. Reads the already-cached
+`outputs/<slug>/live_explorer_weekly.nc` straight off disk - no openEO call, no network, no
+publish step; renders an NDVI+NDWI PNG for the nearest cached week to `--out` (default
+`outputs/<slug>/inspect_<date>.png`), or `--show` for an interactive window. All
+dependencies are already in `requirements.txt` (xarray, rioxarray, matplotlib, pandas) -
+nothing extra to install. Caveat worth repeating to whoever asked: every time step in that
+cube is already a per-WEEK median composite (`build_live_explorer_grid.py`), not a single
+raw acquisition - this script can only give you the week a requested date falls into, not
+an exact capture time.
 
 ## Architecture
 
@@ -127,6 +146,16 @@ to sit next to the slider - `drought_monitor_recent.py` still writes
 `outputs/<slug>/recent_rgb.png` + `recent_rgb_date.json` as a byproduct of its own weekly
 pull, but `publish_site.py` no longer copies them and the template no longer displays
 them.)
+
+**Historical Pilot's weekly-imagery granularity toggle** - optional, Valice only for now:
+`build_live_explorer_grid.py` (see above) also renders a plot-clipped NDVI/NDWI quicklook
+per week for its own `IMAGERY_WEEKS` window (52 weeks - shorter than the monthly slider's
+24 months, since weekly resolution at that same span would be a much bigger payload for a
+pilot feature) into `outputs/<slug>/weekly_imagery.json`; `publish_site.py` copies it to
+`data/weekly_imagery.json` if present. `historical.html`'s slider feature-detects that file
+at load time - if it's there, a Monthly/Weekly segmented control appears next to the
+NDVI/NDWI one; if it 404s (every client but Valice today), the control just stays hidden
+and the page behaves exactly as before. No per-client flag needed - purely data presence.
 
 **Historical pipeline auto-refreshes on every redeploy**: `pilot_historical_analysis.py`
 caches its downloaded cube (`outputs/<slug>/monthly_ndvi_ndwi_ndmi.nc`) but no longer

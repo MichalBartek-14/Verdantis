@@ -16,11 +16,8 @@ Run:    python build_sector_explorer_data.py --client <slug>
 Setup:  run after pilot_historical_analysis.py for the same client -
         reuses its output, does not download anything itself.
 """
-import base64
 import json
 import math
-import os
-import tempfile
 import warnings
 from pathlib import Path
 
@@ -30,7 +27,7 @@ from rasterio.warp import transform_bounds
 
 import config
 from utils.plot_geometry import load_plot
-from utils.plotting import plot_index_quicklook
+from utils.plotting import png_data_uri
 from utils.raster_analysis import open_cube, clip_to_geometry, TIME_DIM
 
 BLOCK = 5  # sector size in pixels (5x5); edge sectors are smaller, covering the full bbox
@@ -73,22 +70,6 @@ def window_stats(values, era5_vals, threshold):
             corr = round(float(np.corrcoef(v_arr, t_arr)[0, 1]), 3)
 
     return {"n_valid_months": n_valid, "freq_pct": freq_pct, "magnitude": magnitude, "mean": mean_val, "corr": corr}
-
-
-def png_data_uri(array, cmap, vmin, vmax, title, cbar_label):
-    """Render one whole-plot index composite via the existing
-    plot_index_quicklook() (unmodified - reused exactly as
-    drought_monitor_recent.py's per-date export uses it) into a temp
-    file, then inline it as a base64 data: URI so the artifact stays a
-    single self-contained HTML file with no external image files."""
-    fd, tmp_name = tempfile.mkstemp(suffix=".png")
-    os.close(fd)  # Windows won't allow deleting a file with an open handle - close it first
-    tmp_path = Path(tmp_name)
-    try:
-        plot_index_quicklook(array, tmp_path, cmap=cmap, vmin=vmin, vmax=vmax, title=title, cbar_label=cbar_label)
-        return "data:image/png;base64," + base64.b64encode(tmp_path.read_bytes()).decode("ascii")
-    finally:
-        tmp_path.unlink(missing_ok=True)
 
 
 def build():

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title data-i18n="title">Live Dashboard - Verdantis</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/img/brand/logo-small.png">
+<link rel="apple-touch-icon" href="assets/img/brand/logo-small.png">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  /* This page embeds docs/sensors/live-dashboard-<slug>.html (the
+     standalone demo - same code, kept in ONE place to avoid the two
+     drifting apart) via an iframe, rather than re-implementing the
+     dashboard a second time here. ?embed=1 tells that page to hide its
+     own topbar/intro/footnote, since this page's own header/nav/hero
+     above already cover that. */
+  .ld-frame-wrap {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .ld-frame-wrap iframe { width: 100%; height: 760px; border: 0; display: block; }
+  @media (max-width: 900px) { .ld-frame-wrap iframe { height: 940px; } }
+</style>
+</head>
+<body data-page="live_dashboard">
+<script src="assets/client.js"></script>
+
+<header class="site-header">
+  <div class="brand-group">
+    <a class="brand" href="../../index.html"><span class="mark"></span> Verdantis</a>
+    <span class="client-badge" data-client-display-name data-i18n="badge.default">Pilot</span>
+  </div>
+  <nav class="site-nav">
+    <a href="index.html" data-i18n="nav.overview">Overview</a>
+    <a href="historical.html" data-i18n="nav.historical">Historical Pilot</a>
+    <a href="live_dashboard.html" aria-current="page" data-feature="sector-explorer" data-i18n="nav.explorer">Sector Explorer</a>
+    <a href="monitoring.html" data-i18n="nav.monitoring">Monitoring &amp; Alerts</a>
+    <a href="../../briefing/index.html" class="nav-briefing" data-briefing-link data-i18n="nav.briefing">Satellite Briefing</a>
+  </nav>
+</header>
+
+<div class="page-hero">
+  <span class="eyebrow">build_live_explorer_grid.py</span>
+  <h1 data-i18n="hero.h1">Live operational dashboard</h1>
+  <p data-i18n="hero.intro">Draw any rectangle or polygon inside the plot's bounding box to get real
+    per-pixel NDVI/NDWI statistics for exactly the area you draw, instead of only the plot's fixed
+    shape - then explore how that area moved week by week within any one year.</p>
+</div>
+
+<div class="app">
+  <div class="ld-frame-wrap">
+    <iframe id="ldFrame" title="Live Dashboard" allow="fullscreen" allowfullscreen></iframe>
+  </div>
+
+  <footer class="notes" data-i18n-html="footer_html">
+    The map, draw tool, tabs, and chart wiring are all genuinely functional, and the Sentinel-2
+    NDVI/NDWI grid and year ranking are real satellite statistics for this plot's own bounding box,
+    not synthetic placeholders. The simulated sensors shown here are simulated in your browser,
+    because there's no backend for this static site to poll.
+  </footer>
+</div>
+
+<footer class="site-footer" data-i18n-html="footer.html">
+  Verdantis pilot &middot; data refreshed locally and republished by hand, not a live backend &middot;
+  <a href="https://github.com/MichalBartek-14/Verdantis" target="_blank" rel="noopener">source on GitHub</a>
+</footer>
+
+<script>
+window.VerdantisReady.then(function (ready) {
+  "use strict";
+  document.getElementById("ldFrame").src = "../../sensors/live-dashboard-" + ready.meta.slug + ".html?embed=1";
+});
+</script>
+
+<script src="assets/brand-logo.js"></script>
+<script>initBrandLogo('assets/img/brand/');</script>
+</body>
+</html>

@@ -19,7 +19,7 @@
   <nav class="site-nav">
     <a href="index.html" data-i18n="nav.overview">Overview</a>
     <a href="historical.html" data-i18n="nav.historical">Historical Pilot</a>
-    <a href="explorer.html" data-i18n="nav.explorer">Sector Explorer</a>
+    <a href="explorer.html" data-feature="sector-explorer" data-i18n="nav.explorer">Sector Explorer</a>
     <a href="monitoring.html" aria-current="page" data-i18n="nav.monitoring">Monitoring &amp; Alerts</a>
     <a href="../../briefing/index.html" class="nav-briefing" data-briefing-link data-i18n="nav.briefing">Satellite Briefing</a>
   </nav>
@@ -46,13 +46,12 @@
     <div class="kpi"><div class="label" data-i18n="recent.kpi_date">Composite date</div><div class="value" id="kpi-date">&mdash;</div></div>
     <div class="kpi"><div class="label" data-i18n="recent.kpi_ndvi">Mean NDVI</div><div class="value" id="kpi-ndvi">&mdash;</div></div>
     <div class="kpi"><div class="label" data-i18n="recent.kpi_ndwi">Mean NDWI</div><div class="value" id="kpi-ndwi">&mdash;</div></div>
-    <div class="kpi"><div class="label" data-i18n="recent.kpi_ndmi">Mean NDMI</div><div class="value" id="kpi-ndmi">&mdash;</div></div>
     <div class="kpi"><div class="label" data-i18n="recent.kpi_dry">Plot below dry threshold</div><div class="value amber" id="kpi-dry">&mdash;</div><div class="sub" id="kpi-threshold"></div></div>
   </div>
 
   <h3 style="font-size:1.05rem;margin:0 0 6px;" data-i18n="recent.quicklooks_title">Latest quicklooks</h3>
-  <p class="lede" style="margin-bottom:16px;" data-i18n="recent.quicklooks_lede">NDVI/NDWI/NDMI for the most recent usable weekly composite.</p>
-  <div class="figure-grid" id="quicklook-grid">
+  <p class="lede" style="margin-bottom:16px;" data-i18n="recent.quicklooks_lede">NDVI/NDWI for the most recent usable weekly composite.</p>
+  <div class="figure-grid figure-grid-2up" id="quicklook-grid">
     <figure class="card">
       <img id="ql-ndvi" src="" alt="Latest NDVI quicklook" loading="lazy" style="display:none">
       <figcaption><h3>NDVI</h3><p data-i18n="recent.ndvi_caption">Vegetation vigour.</p></figcaption>
@@ -60,10 +59,6 @@
     <figure class="card">
       <img id="ql-ndwi" src="" alt="Latest NDWI quicklook" loading="lazy" style="display:none">
       <figcaption><h3>NDWI</h3><p data-i18n="recent.ndwi_caption">Moisture proxy, broad NIR.</p></figcaption>
-    </figure>
-    <figure class="card">
-      <img id="ql-ndmi" src="" alt="Latest NDMI quicklook" loading="lazy" style="display:none">
-      <figcaption><h3>NDMI</h3><p data-i18n="recent.ndmi_caption">Moisture proxy, narrow NIR.</p></figcaption>
     </figure>
   </div>
 </section>
@@ -73,7 +68,7 @@
   <p class="lede" data-i18n="dryness.lede">Per-pixel dryness frequency (% of months below threshold) and deficit
     magnitude (how badly, on the months it was dry) - the frequency map complements the
     magnitude map: a sector can be dry often but mildly, or rarely but severely.</p>
-  <div class="figure-grid">
+  <div class="figure-grid figure-grid-2up">
     <figure class="card">
       <img src="assets/img/dryness_heatmap.png" alt="Dryness frequency heatmap, NDWI-based" loading="lazy">
       <figcaption><h3 data-i18n="dryness.freq_title">Dryness frequency (NDWI)</h3><p data-i18n="dryness.freq_desc">% of valid months each pixel was classified "dry".</p></figcaption>
@@ -81,10 +76,6 @@
     <figure class="card">
       <img src="assets/img/water_loss_map.png" alt="Water loss map, NDWI frequency and magnitude" loading="lazy">
       <figcaption><h3 data-i18n="dryness.ndwi_map_title">Water-loss map (NDWI)</h3><p data-i18n="dryness.ndwi_map_desc">Frequency + average deficit magnitude, side by side.</p></figcaption>
-    </figure>
-    <figure class="card">
-      <img src="assets/img/water_loss_map_ndmi.png" alt="Water loss map, NDMI frequency and magnitude" loading="lazy">
-      <figcaption><h3 data-i18n="dryness.ndmi_map_title">Water-loss map (NDMI)</h3><p data-i18n="dryness.ndmi_map_desc">Same analysis, narrow-NIR index - compare against the NDWI version.</p></figcaption>
     </figure>
   </div>
 </section>
@@ -156,7 +147,6 @@ async function loadRecent(t) {
     document.getElementById('kpi-date').textContent = s.composite_date ?? '—';
     document.getElementById('kpi-ndvi').textContent = s.mean_ndvi ?? '—';
     document.getElementById('kpi-ndwi').textContent = s.mean_ndwi ?? '—';
-    document.getElementById('kpi-ndmi').textContent = s.mean_ndmi ?? '—';
     document.getElementById('kpi-dry').textContent = (s.pct_pixels_below_dry_threshold ?? '—') + '%';
     document.getElementById('kpi-threshold').textContent = t('js.threshold_prefix') + ' ' + s.ndwi_dry_threshold;
 
@@ -165,7 +155,7 @@ async function loadRecent(t) {
 
     const date = s.composite_date;
     if (date) {
-      for (const idx of ['ndvi', 'ndwi', 'ndmi']) {
+      for (const idx of ['ndvi', 'ndwi']) {
         const img = document.getElementById('ql-' + idx);
         img.src = 'assets/img/recent/' + idx + '_quicklook_' + date + '.png';
         img.style.display = '';

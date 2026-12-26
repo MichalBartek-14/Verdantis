@@ -1,0 +1,8 @@
+{
+  "title": "Živá nástenka - Verdantis",
+  "hero": {
+    "h1": "Živá prevádzková nástenka",
+    "intro": "Nakreslite ľubovoľný obdĺžnik alebo mnohouholník vnútri ohraničujúceho rámca parcely a získajte skutočné štatistiky NDVI/NDWI presne pre vami nakreslenú plochu, nielen pre pevný tvar parcely - potom preskúmajte, ako sa táto plocha menila týždeň po týždni v rámci ľubovoľného roka."
+  },
+  "footer_html": "Mapa, nástroj na kreslenie, záložky aj grafy sú plne funkčné a mriežka NDVI/NDWI aj rebríček rokov sú skutočné satelitné štatistiky pre ohraničujúci rámec tejto parcely, nie syntetické náhrady. Zobrazené senzory sú simulované priamo vo vašom prehliadači, keďže táto statická stránka nemá žiadny server, ktorý by mohla dopytovať."
+}

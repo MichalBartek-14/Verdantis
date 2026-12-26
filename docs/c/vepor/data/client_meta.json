@@ -13,5 +13,6 @@
     "north": 48.694045
   },
   "live_sensor_feed": false,
-  "sensor_location": null
+  "sensor_location": null,
+  "live_dashboard_enabled": false
 }

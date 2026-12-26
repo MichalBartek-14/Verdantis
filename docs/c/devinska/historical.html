@@ -19,7 +19,7 @@
   <nav class="site-nav">
     <a href="index.html" data-i18n="nav.overview">Overview</a>
     <a href="historical.html" aria-current="page" data-i18n="nav.historical">Historical Pilot</a>
-    <a href="explorer.html" data-i18n="nav.explorer">Sector Explorer</a>
+    <a href="explorer.html" data-feature="sector-explorer" data-i18n="nav.explorer">Sector Explorer</a>
     <a href="monitoring.html" data-i18n="nav.monitoring">Monitoring &amp; Alerts</a>
     <a href="../../briefing/index.html" class="nav-briefing" data-briefing-link data-i18n="nav.briefing">Satellite Briefing</a>
   </nav>
@@ -65,6 +65,10 @@
     <div class="segmented" role="group" aria-label="Imagery index" id="imagery-index-group">
       <button type="button" data-index="ndvi" aria-pressed="true">NDVI</button>
       <button type="button" data-index="ndwi" aria-pressed="false">NDWI</button>
+    </div>
+    <div class="segmented" role="group" aria-label="Imagery granularity" id="imagery-granularity-group" style="display:none;">
+      <button type="button" data-granularity="month" aria-pressed="true" data-i18n="imagery.granularity_monthly">Monthly</button>
+      <button type="button" data-granularity="week" aria-pressed="false" data-i18n="imagery.granularity_weekly">Weekly</button>
     </div>
   </div>
   <div class="imagery-viewer">
@@ -128,31 +132,42 @@ async function loadImagery(t) {
   const img = document.getElementById('imageryImg');
   const monthLabelEl = document.getElementById('imageryMonthLabel');
   const timelineEl = document.getElementById('imageryTimeline');
+  const granularityGroup = document.getElementById('imagery-granularity-group');
   const MONTH_NAMES = t('js.month_names');
-  function monthLabel(m) {
-    const parts = m.split('-');
-    return MONTH_NAMES[parseInt(parts[1], 10) - 1] + ' ' + parts[0];
+
+  // "YYYY-MM" (monthly) or "YYYY-MM-DD" (weekly, a week-start date) - both
+  // use the same display format, just at different resolutions.
+  function dateLabel(d) {
+    const parts = d.split('-');
+    const month = MONTH_NAMES[parseInt(parts[1], 10) - 1];
+    return parts.length === 3 ? parseInt(parts[2], 10) + ' ' + month + ' ' + parts[0] : month + ' ' + parts[0];
   }
 
-  // Below the slider: one tick per month so it's visually obvious how far
-  // back the 2-year window reaches and where the current frame sits in it -
-  // January of each year gets a taller tick + a year label, every other
-  // month just a short dash.
-  function buildTimeline(months) {
+  // Below the slider: one tick per frame so it's visually obvious how far
+  // back the window reaches and where the current frame sits in it - the
+  // first frame of each calendar year (monthly) or each calendar month
+  // (weekly - a year boundary is rare in a 1-year window) gets a taller
+  // tick + a label, every other frame just a short dash.
+  function buildTimeline(labels, granularity) {
+    const isMajor = granularity === 'month'
+      ? (d) => parseInt(d.split('-')[1], 10) === 1
+      : (d, i) => i === 0 || d.slice(0, 7) !== labels[i - 1].slice(0, 7);
+    const majorLabel = granularity === 'month' ? (d) => d.split('-')[0] : (d) => MONTH_NAMES[parseInt(d.split('-')[1], 10) - 1];
+
     timelineEl.innerHTML = '';
-    months.forEach((m, i) => {
-      const monthNum = parseInt(m.split('-')[1], 10);
+    labels.forEach((d, i) => {
+      const major = isMajor(d, i);
       const tick = document.createElement('div');
-      tick.className = 'imagery-tick' + (monthNum === 1 ? ' imagery-tick-year' : '');
+      tick.className = 'imagery-tick' + (major ? ' imagery-tick-year' : '');
       tick.dataset.index = String(i);
-      tick.title = monthLabel(m);
+      tick.title = dateLabel(d);
       const mark = document.createElement('span');
       mark.className = 'imagery-tick-mark';
       tick.appendChild(mark);
-      if (monthNum === 1) {
+      if (major) {
         const label = document.createElement('span');
         label.className = 'imagery-tick-label';
-        label.textContent = m.split('-')[0];
+        label.textContent = majorLabel(d);
         tick.appendChild(label);
       }
       timelineEl.appendChild(tick);
@@ -165,22 +180,41 @@ async function loadImagery(t) {
   }
 
   try {
-    const res = await fetch('data/monthly_imagery.json', { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const imagery = await res.json();
-    const months = imagery.months;
-    let index = 'ndvi';
+    const [monthlyRes, weeklyImagery] = await Promise.all([
+      fetch('data/monthly_imagery.json', { cache: 'no-store' }),
+      fetch('data/weekly_imagery.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
+    if (!monthlyRes.ok) throw new Error('HTTP ' + monthlyRes.status);
+    const monthlyImagery = await monthlyRes.json();
 
-    slider.max = months.length - 1;
-    slider.value = months.length - 1;
-    buildTimeline(months);
+    const sources = {
+      month: { labels: monthlyImagery.months, data: monthlyImagery },
+      week: weeklyImagery ? { labels: weeklyImagery.weeks, data: weeklyImagery } : null,
+    };
+    let granularity = 'month', index = 'ndvi';
+
+    if (sources.week) granularityGroup.style.display = '';
+
+    function current() { return sources[granularity]; }
 
     function update() {
+      const src = current(), labels = src.labels;
       const i = parseInt(slider.value, 10);
-      img.src = imagery[index][i];
-      img.alt = index.toUpperCase() + ' composite for ' + monthLabel(months[i]);
-      monthLabelEl.textContent = monthLabel(months[i]);
+      img.src = src.data[index][i];
+      img.alt = index.toUpperCase() + ' composite for ' + dateLabel(labels[i]);
+      monthLabelEl.textContent = dateLabel(labels[i]);
       highlightTimeline(i);
+    }
+
+    function switchGranularity(g) {
+      granularity = g;
+      const labels = current().labels;
+      slider.max = labels.length - 1;
+      slider.value = labels.length - 1;
+      buildTimeline(labels, g);
+      update();
+      const countKey = g === 'week' ? 'js.imagery_status_weeks' : 'js.imagery_status';
+      statusEl.innerHTML = '<span class="dot"></span>' + t(countKey, { count: labels.length, first: labels[0], last: labels[labels.length - 1] });
     }
 
     slider.addEventListener('input', update);
@@ -189,7 +223,7 @@ async function loadImagery(t) {
       update();
     });
     document.getElementById('imageryNext').addEventListener('click', () => {
-      slider.value = Math.min(months.length - 1, parseInt(slider.value, 10) + 1);
+      slider.value = Math.min(current().labels.length - 1, parseInt(slider.value, 10) + 1);
       update();
     });
     document.querySelectorAll('#imagery-index-group button').forEach((btn) => {
@@ -200,9 +234,15 @@ async function loadImagery(t) {
         update();
       });
     });
+    document.querySelectorAll('#imagery-granularity-group button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#imagery-granularity-group button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+        btn.setAttribute('aria-pressed', 'true');
+        switchGranularity(btn.getAttribute('data-granularity'));
+      });
+    });
 
-    update();
-    statusEl.innerHTML = '<span class="dot"></span>' + t('js.imagery_status', { count: months.length, first: months[0], last: months[months.length - 1] });
+    switchGranularity('month');
   } catch (err) {
     statusEl.textContent = t('js.imagery_error');
     console.error(err);

@@ -203,6 +203,14 @@ main { display: block; }
   gap: var(--space-6);
 }
 
+/* Exactly two cards (e.g. monitoring.html's NDVI/NDWI quicklooks and
+   water-loss maps, since NDMI was dropped) - a fixed 2-column grid keeps
+   them pinned side by side at equal width regardless of viewport, instead
+   of auto-fit's variable column count wrapping them unevenly at
+   in-between widths. */
+.figure-grid-2up { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 640px) { .figure-grid-2up { grid-template-columns: 1fr; } }
+
 figure { margin: 0; }
 figure img { border-bottom: 1px solid var(--border); background: #0b1a12; }
 figcaption h3 { font-size: var(--text-base); margin: 0 0 4px; }

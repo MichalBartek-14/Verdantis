@@ -6,18 +6,16 @@
   },
   "recent": {
     "title": "Current conditions",
-    "lede": "Last ~2 months of Sentinel-2 data at weekly cadence, condensed into one composite: current NDVI/NDWI/NDMI plus a \"% of the plot below the dry threshold\" figure.",
+    "lede": "Last ~2 months of Sentinel-2 data at weekly cadence, condensed into one composite: current NDVI/NDWI plus a \"% of the plot below the dry threshold\" figure.",
     "loading": "Loading latest summary&hellip;",
     "kpi_date": "Composite date",
     "kpi_ndvi": "Mean NDVI",
     "kpi_ndwi": "Mean NDWI",
-    "kpi_ndmi": "Mean NDMI",
     "kpi_dry": "Plot below dry threshold",
     "quicklooks_title": "Latest quicklooks",
-    "quicklooks_lede": "NDVI/NDWI/NDMI for the most recent usable weekly composite.",
+    "quicklooks_lede": "NDVI/NDWI for the most recent usable weekly composite.",
     "ndvi_caption": "Vegetation vigour.",
-    "ndwi_caption": "Moisture proxy, broad NIR.",
-    "ndmi_caption": "Moisture proxy, narrow NIR."
+    "ndwi_caption": "Moisture proxy, broad NIR."
   },
   "dryness": {
     "title": "Where the plot loses water most",
@@ -25,9 +23,7 @@
     "freq_title": "Dryness frequency (NDWI)",
     "freq_desc": "% of valid months each pixel was classified \"dry\".",
     "ndwi_map_title": "Water-loss map (NDWI)",
-    "ndwi_map_desc": "Frequency + average deficit magnitude, side by side.",
-    "ndmi_map_title": "Water-loss map (NDMI)",
-    "ndmi_map_desc": "Same analysis, narrow-NIR index - compare against the NDWI version."
+    "ndwi_map_desc": "Frequency + average deficit magnitude, side by side."
   },
   "alerts": {
     "title": "Vegetation break alerts",

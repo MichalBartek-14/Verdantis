@@ -32,6 +32,19 @@ products locally from it, no second download needed:
                       whatever area they draw, without publishing a
                       per-PIXEL weekly grid (which would be tens of MB of
                       JSON for little extra value at this bbox size).
+  weekly_imagery.json whole-plot (clipped to the plot polygon, like
+                      build_sector_explorer_data.py's monthly imagery, NOT
+                      the bbox-wide grid.json above) NDVI/NDWI quicklook
+                      images for historical.html's imagery slider's weekly
+                      granularity option - last IMAGERY_WEEKS weeks only
+                      (shorter than the monthly slider's 2-year window:
+                      weekly resolution at that same span would be a much
+                      bigger payload for a pilot feature). Written to
+                      outputs/<slug>/ (not docs/sensors/data/) since
+                      publish_site.py copies it straight into
+                      docs/c/<slug>/data/, same as monthly_imagery.json -
+                      this one is for the per-client Historical Pilot page,
+                      not the bbox-wide Live Dashboard.
 
 Run:    python build_live_explorer_grid.py --client <slug>
 Setup:  run openeo-size-guard first if you change YEARS_BACK/bbox - this
@@ -51,7 +64,9 @@ import config
 from utils.openeo_client import connect
 from utils.cloud_masking import build_cloud_mask, apply_cloud_mask
 from utils.indices import ndvi_band, ndwi_band, combine_as_bands
-from utils.raster_analysis import open_cube, TIME_DIM
+from utils.plot_geometry import load_plot
+from utils.plotting import png_data_uri
+from utils.raster_analysis import open_cube, clip_to_geometry, TIME_DIM
 from utils.downloads import download_to_path
 
 YEARS_BACK = 8             # how many past years to rank, plus the current one
@@ -61,6 +76,10 @@ MIN_SEASON_DATES = 2       # below this a year is flagged low_confidence
 BLOCK = 5                  # weekly grid block size in pixels (5x5 -> 50 m
                             # cells), same aggregation idea as
                             # build_sector_explorer_data.py's own BLOCK
+IMAGERY_WEEKS = 52         # historical.html's weekly-imagery window, in
+                            # weeks - deliberately shorter than the monthly
+                            # slider's 2-year (24-month) span; see module
+                            # docstring for why
 
 
 def build_weekly_cube(connection, bbox, temporal_extent):
@@ -237,9 +256,25 @@ def main():
     }
     (out_dir / "weekly_grid.json").write_text(json.dumps(weekly_grid, allow_nan=False), encoding="utf-8")
 
+    # --- weekly quicklook imagery for historical.html's slider (plot-clipped) ---
+    plot_gdf = load_plot(config.PLOT_SHAPEFILE)
+    ds_plot = clip_to_geometry(ds, plot_gdf)
+    imagery_window = min(IMAGERY_WEEKS, len(times))
+    imagery_weeks = [t.date().isoformat() for t in times[-imagery_window:]]
+    print(f"Rendering weekly imagery (NDVI + NDWI quicklooks, last {imagery_window} weeks) ...")
+    imagery = {"weeks": imagery_weeks, "ndvi": [], "ndwi": []}
+    for i in range(len(times) - imagery_window, len(times)):
+        w = times[i].date().isoformat()
+        imagery["ndvi"].append(png_data_uri(ds_plot["NDVI"].values[i], "RdYlGn", -0.1, 1.0, f"NDVI - week of {w}", "NDVI"))
+        imagery["ndwi"].append(png_data_uri(ds_plot["NDWI"].values[i], "BrBG", -0.3, 0.3, f"NDWI - week of {w}", "NDWI"))
+    weekly_imagery_path = config.OUTPUT_DIR / "weekly_imagery.json"
+    weekly_imagery_path.write_text(json.dumps(imagery, allow_nan=False), encoding="utf-8")
+
     print(f"Wrote {out_dir / 'grid.json'} ({len(lon)} pixels x {len(years)} years),")
-    print(f"      {out_dir / 'yearly_stats.json'} ({len(ts_rows)} weekly points), and")
-    print(f"      {out_dir / 'weekly_grid.json'} ({len(block_lon)} cells x {len(weeks)} weeks).")
+    print(f"      {out_dir / 'yearly_stats.json'} ({len(ts_rows)} weekly points),")
+    print(f"      {out_dir / 'weekly_grid.json'} ({len(block_lon)} cells x {len(weeks)} weeks), and")
+    print(f"      {weekly_imagery_path} ({len(imagery['ndvi'])} NDVI + {len(imagery['ndwi'])} NDWI quicklooks, "
+          f"{weekly_imagery_path.stat().st_size / 1024:.0f} KB).")
     print(f"AOI size ~ {size_km:.2f} x {size_km:.2f} km, best year {best}, worst year {worst}.")
 
 

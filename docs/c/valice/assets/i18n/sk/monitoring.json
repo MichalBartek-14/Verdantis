@@ -6,18 +6,16 @@
   },
   "recent": {
     "title": "Aktuálne podmienky",
-    "lede": "Posledné ~2 mesiace dát Sentinel-2 s týždennou frekvenciou, zhrnuté do jedného kompozitu: aktuálne NDVI/NDWI/NDMI a údaj \"% parcely pod prahom sucha\".",
+    "lede": "Posledné ~2 mesiace dát Sentinel-2 s týždennou frekvenciou, zhrnuté do jedného kompozitu: aktuálne NDVI/NDWI a údaj \"% parcely pod prahom sucha\".",
     "loading": "Načítavam najnovší prehľad&hellip;",
     "kpi_date": "Dátum kompozitu",
     "kpi_ndvi": "Priemerné NDVI",
     "kpi_ndwi": "Priemerné NDWI",
-    "kpi_ndmi": "Priemerné NDMI",
     "kpi_dry": "Parcela pod prahom sucha",
     "quicklooks_title": "Najnovšie náhľady",
-    "quicklooks_lede": "NDVI/NDWI/NDMI pre najnovší použiteľný týždenný kompozit.",
+    "quicklooks_lede": "NDVI/NDWI pre najnovší použiteľný týždenný kompozit.",
     "ndvi_caption": "Vitalita vegetácie.",
-    "ndwi_caption": "Ukazovateľ vlhkosti, široké NIR.",
-    "ndmi_caption": "Ukazovateľ vlhkosti, úzke NIR."
+    "ndwi_caption": "Ukazovateľ vlhkosti, široké NIR."
   },
   "dryness": {
     "title": "Kde parcela najviac stráca vodu",
@@ -25,9 +23,7 @@
     "freq_title": "Frekvencia sucha (NDWI)",
     "freq_desc": "% platných mesiacov, kedy bol daný pixel klasifikovaný ako \"suchý\".",
     "ndwi_map_title": "Mapa straty vody (NDWI)",
-    "ndwi_map_desc": "Frekvencia + priemerná intenzita deficitu, vedľa seba.",
-    "ndmi_map_title": "Mapa straty vody (NDMI)",
-    "ndmi_map_desc": "Rovnaká analýza, index s úzkym NIR pásmom - porovnajte s verziou NDWI."
+    "ndwi_map_desc": "Frekvencia + priemerná intenzita deficitu, vedľa seba."
   },
   "alerts": {
     "title": "Upozornenia na zmeny vegetácie",

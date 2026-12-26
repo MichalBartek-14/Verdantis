@@ -1,0 +1,8 @@
+{
+  "title": "Live Dashboard - Verdantis",
+  "hero": {
+    "h1": "Live operational dashboard",
+    "intro": "Draw any rectangle or polygon inside the plot's bounding box to get real per-pixel NDVI/NDWI statistics for exactly the area you draw, instead of only the plot's fixed shape - then explore how that area moved week by week within any one year."
+  },
+  "footer_html": "The map, draw tool, tabs, and chart wiring are all genuinely functional, and the Sentinel-2 NDVI/NDWI grid and year ranking are real satellite statistics for this plot's own bounding box, not synthetic placeholders. The simulated sensors shown here are simulated in your browser, because there's no backend for this static site to poll."
+}

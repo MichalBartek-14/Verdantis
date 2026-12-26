@@ -2,6 +2,11 @@
 Client-facing chart/map generation. Deliberately simple matplotlib output
 (PNG) for the pilot stage - swap in a proper report template later.
 """
+import base64
+import os
+import tempfile
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -220,3 +225,19 @@ def plot_index_quicklook(array, out_path, cmap, vmin, vmax, title, cbar_label):
     fig.tight_layout()
     fig.savefig(out_path, dpi=130)
     plt.close(fig)
+
+
+def png_data_uri(array, cmap, vmin, vmax, title, cbar_label):
+    """Render one whole-plot index composite via plot_index_quicklook()
+    into a temp file, then inline it as a base64 data: URI - shared by
+    build_sector_explorer_data.py's monthly imagery slider and
+    build_live_explorer_grid.py's weekly one, so both stay a single
+    self-contained JSON payload with no separate image files to publish."""
+    fd, tmp_name = tempfile.mkstemp(suffix=".png")
+    os.close(fd)  # Windows won't allow deleting a file with an open handle - close it first
+    tmp_path = Path(tmp_name)
+    try:
+        plot_index_quicklook(array, tmp_path, cmap=cmap, vmin=vmin, vmax=vmax, title=title, cbar_label=cbar_label)
+        return "data:image/png;base64," + base64.b64encode(tmp_path.read_bytes()).decode("ascii")
+    finally:
+        tmp_path.unlink(missing_ok=True)

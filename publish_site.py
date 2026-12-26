@@ -275,6 +275,15 @@ def publish_client_site(slug: str) -> None:
                 json.dump(imagery, f, allow_nan=False)
             print(f"    wrote: data/monthly_imagery.json ({(data / 'monthly_imagery.json').stat().st_size / 1024:.0f} KB)")
 
+    # 7b. Weekly imagery (build_live_explorer_grid.py's output) - optional,
+    #     only exists for clients that script has been run for (Valice
+    #     today); historical.html's granularity toggle feature-detects this
+    #     file and falls back to monthly-only if it 404s.
+    if _copy(outputs_dir, "weekly_imagery.json", data):
+        print(f"  weekly imagery data: copied ({(data / 'weekly_imagery.json').stat().st_size / 1024:.0f} KB)")
+    else:
+        print("  weekly imagery data: none yet (run build_live_explorer_grid.py to add it)")
+
     # 8. Live Dashboard - docs/_template/live_dashboard.html doesn't need
     #    any data copied here; it just iframes
     #    docs/sensors/live-dashboard-<slug>.html?embed=1 (same page the

@@ -85,6 +85,21 @@
     // a lang -> path lookup; extend it if a third briefing language shows up.
     var briefingHref = meta.language === "sk" ? "../../briefing/sk/index.html" : "../../briefing/index.html";
     document.querySelectorAll("[data-briefing-link]").forEach(function (el) { el.href = briefingHref; });
+
+    // Per-client feature toggle - today just the Sector Explorer slot,
+    // repointed at the newer real-Sentinel-2 live_dashboard.html for
+    // clients whose clients/<slug>.json sets "live_dashboard_enabled":
+    // true (e.g. Valice). explorer.html itself still exists and still
+    // works - this only retargets the nav/hero/feature-card links that
+    // used to point at it, on every page except live_dashboard.html
+    // itself (which already points there natively). The visible label
+    // (nav.explorer / features.explorer.*) is swapped per-client via the
+    // normal i18n_overrides mechanism, not here.
+    if (meta.live_dashboard_enabled) {
+      document.querySelectorAll('[data-feature="sector-explorer"]').forEach(function (el) {
+        if (el.tagName === "A") el.href = el.href.replace(/explorer\.html$/, "live_dashboard.html");
+      });
+    }
   }
 
   function loadDict(lang, page) {

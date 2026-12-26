@@ -14,8 +14,10 @@
   },
   "imagery": {
     "title": "Monthly imagery, last 2 years",
-    "lede": "Whole-plot NDVI/NDWI composites, scrub month by month over a 2-year window - long enough to compare the same season (e.g. September) across consecutive years, not just see the latest one. NDMI is left out here as redundant with NDWI (see the Sector Explorer for both side by side).",
-    "loading": "Loading monthly imagery&hellip;"
+    "lede": "Whole-plot NDVI/NDWI composites, scrub month by month over a 2-year window - long enough to compare the same season (e.g. September) across consecutive years, not just see the latest one. NDMI is left out here as redundant with NDWI (see the Sector Explorer for both side by side). Where weekly data is available, switch granularity below for a closer look at the last year.",
+    "loading": "Loading monthly imagery&hellip;",
+    "granularity_monthly": "Monthly",
+    "granularity_weekly": "Weekly"
   },
   "weather": {
     "title": "Moisture vs. weather",
@@ -29,6 +31,20 @@
   "js": {
     "imagery_status": "{count} months, {first} to {last}",
     "imagery_error": "Could not load data/monthly_imagery.json - run build_sector_explorer_data.py then publish_site.py.",
-    "month_names": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    "month_names": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ],
+    "imagery_status_weeks": "{count} weeks, {first} to {last}"
   }
 }
