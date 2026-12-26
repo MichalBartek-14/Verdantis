@@ -85,6 +85,17 @@
     // a lang -> path lookup; extend it if a third briefing language shows up.
     var briefingHref = meta.language === "sk" ? "../../briefing/sk/index.html" : "../../briefing/index.html";
     document.querySelectorAll("[data-briefing-link]").forEach(function (el) { el.href = briefingHref; });
+
+    // Per-client feature toggles - today just Sector Explorer, unlinked
+    // for clients whose clients/<slug>.json sets
+    // "sector_explorer_enabled": false (e.g. Valice, which has the newer
+    // real-Sentinel-2 draw-your-own-area dashboard at docs/sensors/
+    // live-dashboard-valice.html instead). The page itself still exists
+    // at explorer.html - this only removes the nav/CTA links pointing at
+    // it, it doesn't block direct navigation.
+    if (meta.sector_explorer_enabled === false) {
+      document.querySelectorAll('[data-feature="sector-explorer"]').forEach(function (el) { el.style.display = "none"; });
+    }
   }
 
   function loadDict(lang, page) {
