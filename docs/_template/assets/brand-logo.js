@@ -19,25 +19,42 @@
 // mark + text just stays as they are.
 //
 // Usage - right after the page's own <script src=".../brand-logo.js">:
-//   <script>initBrandLogo('assets/img/brand/');</script>
+//   <script>initBrandLogo('assets/img/brand/');</script>              (icon - every page but the landing page)
+//   <script>initBrandLogo('assets/img/brand/', 'full');</script>     (full lockup - docs/index.html only)
 // `prefix` must resolve to wherever THIS page's own assets/img/brand/
 // lives (e.g. 'assets/img/brand/' from docs/_template/*.html or
 // docs/index.html, '../assets/img/brand/' from docs/briefing/*.html or
 // docs/sensors/index.html, '../../assets/img/brand/' from
 // docs/briefing/sk/*.html).
-function initBrandLogo(prefix) {
+//
+// Two logo files, two swap targets: `mode` 'icon' (default) swaps just
+// the ".mark" gradient box for the small icon-only mark
+// (logo-small.png - the brand's top-left corner presence stays
+// consistent and compact everywhere, "Verdantis" text stays next to it
+// since the icon alone carries no wordmark), while 'full' swaps the
+// WHOLE lockup (icon + wordmark already baked into logo-full.png) in
+// place of both the mark and the text - reserved for the site's actual
+// landing page, where the fuller brand treatment earns its place.
+function initBrandLogo(prefix, mode) {
+  mode = mode === 'full' ? 'full' : 'icon';
+  var file = mode === 'full' ? 'logo-full.png' : 'logo-small.png';
   document.querySelectorAll('.brand').forEach(function (brand) {
     var mark = brand.querySelector('.mark');
     if (!mark) return; // already swapped, or not the expected markup
     var probe = new Image();
     probe.onload = function () {
       var img = document.createElement('img');
-      img.className = 'brand-logo';
-      img.src = prefix + 'logo-full.png';
       img.alt = 'Verdantis';
-      brand.replaceChildren(img);
+      img.src = prefix + file;
+      if (mode === 'full') {
+        img.className = 'brand-logo';
+        brand.replaceChildren(img);
+      } else {
+        img.className = 'brand-logo-icon';
+        mark.replaceWith(img);
+      }
     };
     probe.onerror = function () {}; // no logo yet - CSS mark + text stays
-    probe.src = prefix + 'logo-full.png';
+    probe.src = prefix + file;
   });
 }

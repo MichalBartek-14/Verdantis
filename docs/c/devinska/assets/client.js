@@ -99,6 +99,19 @@
       document.querySelectorAll('[data-feature="sector-explorer"]').forEach(function (el) {
         if (el.tagName === "A") el.href = el.href.replace(/explorer\.html$/, "live_dashboard.html");
       });
+      // A further-specific override: the Overview page's hero CTA and
+      // feature card (data-feature-external, NOT the persistent nav tab -
+      // that one stays pointing at the in-site live_dashboard.html) can be
+      // sent straight to the real standalone page's own URL instead, via
+      // "live_dashboard_external_url" in clients/<slug>.json - e.g. Valice
+      // wants these two specifically to leave the client site for
+      // https://verdantissat.com/sensors/live-dashboard-valice rather than
+      // the embedded iframe wrapper.
+      if (meta.live_dashboard_external_url) {
+        document.querySelectorAll('[data-feature-external="live-dashboard"]').forEach(function (el) {
+          if (el.tagName === "A") el.href = meta.live_dashboard_external_url;
+        });
+      }
     }
   }
 

@@ -114,6 +114,13 @@ img { max-width: 100%; display: block; }
    size regardless of the logo file's own aspect ratio. */
 .brand-logo { height: 26px; width: auto; display: block; }
 
+/* Icon-only mark (logo-small.png) - swapped in over the ".mark" gradient
+   box ALONE by assets/brand-logo.js's default 'icon' mode, leaving the
+   "Verdantis" text next to it untouched (unlike .brand-logo above, this
+   file carries no wordmark of its own). Square, same footprint as the
+   gradient box it replaces. */
+.brand-logo-icon { width: 26px; height: 26px; border-radius: 8px; display: block; flex-shrink: 0; object-fit: contain; }
+
 .site-nav {
   display: flex;
   gap: clamp(10px, 2vw, 26px);
@@ -663,7 +670,7 @@ table.data-table tr:last-child td { border-bottom: none; }
   .site-header { flex-wrap: nowrap; padding: 10px clamp(14px, 4vw, 20px); gap: 10px; }
   .brand-group { gap: 6px; flex-shrink: 0; }
   .brand { font-size: 1rem; gap: 6px; }
-  .brand .mark, .brand-logo { height: 22px; width: 22px; }
+  .brand .mark, .brand-logo, .brand-logo-icon { height: 22px; width: 22px; }
   .client-badge { padding: 2px 8px; font-size: 0.65rem; }
   .site-nav {
     flex-wrap: nowrap;
