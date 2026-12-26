@@ -166,6 +166,7 @@ def publish_client_site(slug: str) -> None:
         "live_sensor_feed": client.get("live_sensor_feed", False),
         "sensor_location": client.get("sensor_location"),
         "live_dashboard_enabled": client.get("live_dashboard_enabled", False),
+        "live_dashboard_external_url": client.get("live_dashboard_external_url"),
     }
     with open(data / "client_meta.json", "w") as f:
         json.dump(meta, f, indent=2)

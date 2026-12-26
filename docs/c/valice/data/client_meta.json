@@ -14,5 +14,6 @@
   },
   "live_sensor_feed": false,
   "sensor_location": null,
-  "live_dashboard_enabled": true
+  "live_dashboard_enabled": true,
+  "live_dashboard_external_url": "https://verdantissat.com/sensors/live-dashboard-valice"
 }
