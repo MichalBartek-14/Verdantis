@@ -213,9 +213,14 @@ def main():
 
     grid = {
         "meta": {
+            # NOT the raw `years` (every calendar year with ANY week of
+            # data) - a year with zero clear JJA weeks (e.g. thin early-
+            # archive coverage) never gets a grid_data[year] entry, so
+            # listing it here too would have the frontend index into a
+            # missing dict key. Only years actually present in grid_data.
             "synthetic": False, "source": "Real Sentinel-2 L2A (Copernicus Data Space Ecosystem, openEO)",
-            "cell_m": 10, "nx": int(ds.sizes["x"]), "ny": int(ds.sizes["y"]), "years": years, "best": best, "worst": worst,
-            "season": "JJA median composite",
+            "cell_m": 10, "nx": int(ds.sizes["x"]), "ny": int(ds.sizes["y"]), "years": sorted(grid_data.keys()),
+            "best": best, "worst": worst, "season": "JJA median composite",
         },
         "lon": [round(v, 6) for v in lon], "lat": [round(v, 6) for v in lat], "data": grid_data,
     }

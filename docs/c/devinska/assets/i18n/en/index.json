@@ -6,7 +6,7 @@
     "title_html": "Moisture &amp; vegetation<br>monitoring, from <span>orbit</span>.",
     "tagline": "Verdantis turns free Copernicus Sentinel-2 imagery into a plot-level view of vegetation vigour (NDVI), canopy/soil moisture (NDWI &amp; NDMI), and structural change - built as a client-facing pilot for urban green infrastructure, reusable for any shapefile.",
     "cta_primary": "View the historical pilot",
-    "cta_ghost": "Open the sector explorer",
+    "cta_ghost": "Open the live dashboard",
     "plot_tag_prefix": "Live pilot plot:",
     "plot_tag_suffix": "5-year Sentinel-2 record",
     "photo_alt": "True-color satellite view of the plot",
@@ -36,9 +36,9 @@
       "cta": "Explore the deliverable &rarr;"
     },
     "explorer": {
-      "title": "Sector Explorer",
-      "desc": "Interactive map - the plot split into 5&times;5-pixel sectors, toggle NDWI/NDMI, click any sector for its own moisture-vs-temperature history.",
-      "cta": "Open the interactive map &rarr;"
+      "title": "Live Dashboard",
+      "desc": "Draw your own area inside the plot's bounding box and get real NDVI/NDWI statistics for exactly that shape, including week-by-week dynamics within any one year.",
+      "cta": "Open the live dashboard &rarr;"
     },
     "monitoring": {
       "title": "Monitoring &amp; Alerts",

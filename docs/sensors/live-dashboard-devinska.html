@@ -4,81 +4,61 @@
 <meta charset="utf-8">
 <title>Live Operational Dashboard - Devinska - Verdantis</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Verdantis - a live operational-dashboard preview (draw-to-analyze area stats, year ranking, sensor-vs-satellite correlation) over the Devinska pilot plot.">
+<meta name="description" content="Verdantis - a live operational-dashboard preview (draw-your-own-area stats, within-year weekly dynamics, year ranking) backed by real Sentinel-2 statistics over the Devinska pilot plot.">
 <link rel="icon" href="../assets/img/brand/logo-small.png">
 <link rel="apple-touch-icon" href="../assets/img/brand/logo-small.png">
 <link rel="stylesheet" href="../_template/assets/style.css">
-<!-- Leaflet, same CDN tag/SRI hash as docs/sensors/index.html and
-     docs/_template/index.html's own copies. -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
   integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<!-- Leaflet.draw - the polygon/rectangle "draw an area to analyze it" tool
-     this page needs that plain Leaflet doesn't have. -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css"
   integrity="sha384-NZLkVuBRMEeB4VeZz27WwTRvlhec30biQ8Xx7zG7JJnkvEKRg5qi6BNbEXo9ydwv" crossorigin="anonymous">
 <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"
   integrity="sha384-JP5UPxIO2Tm2o79Fb0tGYMa44jkWar53aBoCbd8ah0+LcCDoohTIYr+zIXyfGIJN" crossorigin="anonymous"></script>
-<!-- Chart.js, not Lightweight Charts (used elsewhere on this site) - this
-     page needs bar charts (area-stats) and a scatter chart (sensor<->S2
-     correlation), chart types Lightweight Charts doesn't provide. -->
 <script src="https://unpkg.com/chart.js@4.4.1/dist/chart.umd.js"
   integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin="anonymous"></script>
 <style>
-  /* Hand-written standalone page, same treatment as docs/sensors/index.html
-     and docs/sensors/simulation.html (not wired through _template/assets/
-     client.js - no per-client data, one shared demo). */
   body { background: var(--bg); }
-  .sim-topbar {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 18px clamp(20px, 5vw, 56px);
-  }
+  .sim-topbar { display: flex; align-items: center; justify-content: space-between; padding: 18px clamp(20px, 5vw, 56px); }
   .sim-topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: var(--text); text-decoration: none; }
   .sim-topbar .brand .mark { width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(135deg, var(--green) 0%, var(--teal) 100%); flex-shrink: 0; }
   .sim-body { max-width: 1200px; margin: 0 auto; padding: 10px clamp(20px, 5vw, 56px) 60px; }
+  /* Embed mode: this exact page is iframed into Devinska's own client site
+     (docs/_template/live_dashboard.html, at the nav slot that used to
+     hold Sector Explorer) via ?embed=1 - the host page already has its
+     own header/nav/hero, so this page's own topbar/intro/badge/footnote
+     would just duplicate that chrome. Hide them and let .fop-card fill
+     the iframe edge-to-edge instead. */
+  body.embedded .embed-hide { display: none !important; }
+  body.embedded .sim-body { max-width: none; padding: 0; margin: 0; }
   .sim-body .eyebrow { display: block; margin-bottom: 10px; }
   .sim-body h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); margin: 0 0 14px; }
   .sim-body > p.lede { color: var(--text-muted); max-width: 78ch; font-size: 1.05rem; margin: 0 0 20px; }
-
-  .demo-badge {
-    display: inline-block; font-size: var(--text-xs); font-weight: 800; letter-spacing: 0.06em;
-    text-transform: uppercase; color: #fff; background: var(--teal);
-    padding: 3px 10px; border-radius: 999px; margin-bottom: var(--space-5);
-  }
-
-  /* --- Embedded dashboard --------------------------------------------
-     Restyled onto this site's own palette + rounded-card language instead
-     of its original dark standalone theme, with its AOI set to Devinska's
-     real pilot plot (same bbox as docs/sensors/index.html's own hardcoded
-     PLOT_BOUNDS). See this page's own <script> for what's genuinely
-     interactive vs. browser-simulated. */
-  .fop-card {
-    background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
-    box-shadow: var(--shadow); overflow: hidden;
-  }
+  .demo-badge { display: inline-block; font-size: var(--text-xs); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: var(--teal); padding: 3px 10px; border-radius: 999px; margin-bottom: var(--space-5); }
+  .fop-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
   .fop-app {
-    --fop-measured: var(--teal); --fop-model: var(--amber); --fop-sim: var(--text-muted);
-    --fop-good: var(--green); --fop-bad: #b0442f;
+    --fop-sim: var(--text-muted); --fop-good: var(--green); --fop-bad: #b0442f;
+    --fop-sidebar: 400px; --fop-btn-pad: 4px 8px; --fop-btn-font: 12px; --fop-nav-pad: 10px 4px;
     font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text);
   }
   .fop-app header { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--bg-alt); }
   .fop-app header h2 { font-size: 15px; margin: 0; font-weight: 700; letter-spacing: .2px; }
   .fop-app header .aoi { color: var(--text-muted); }
   .fop-app .pill { font: 700 11px ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 3px 9px; border-radius: 10px; border: 1px solid currentColor; }
-  .fop-app .pill.live { color: var(--fop-good); } .fop-app .pill.demo { color: var(--fop-model); } .fop-app .pill.off { color: var(--fop-bad); }
+  .fop-app .pill.live { color: var(--fop-good); } .fop-app .pill.demo { color: var(--amber); } .fop-app .pill.off { color: var(--fop-bad); }
   .fop-app header .sp { flex: 1; }
   .fop-app #clock { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--text-muted); }
   .fop-app #banner { display: none; padding: 7px 16px; background: #fbf1de; color: #8a5a12; font-weight: 600; border-bottom: 1px solid #e9cf9a; font-size: 12.5px; }
-  .fop-app main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; height: 620px; }
+  .fop-app main { display: grid; grid-template-columns: minmax(0, 1fr) var(--fop-sidebar); height: 640px; transition: grid-template-columns .15s ease; }
   .fop-app #map { height: 100%; }
   .fop-app aside { border-left: 1px solid var(--border); background: var(--card-bg); display: flex; flex-direction: column; min-height: 0; }
   .fop-app nav { display: flex; border-bottom: 1px solid var(--border); }
-  .fop-app nav button { flex: 1; background: none; border: 0; color: var(--text-muted); padding: 10px 4px; cursor: pointer; font: 700 12px system-ui; border-bottom: 2px solid transparent; }
+  .fop-app nav button { flex: 1; background: none; border: 0; color: var(--text-muted); padding: var(--fop-nav-pad); cursor: pointer; font: 700 var(--fop-btn-font) system-ui; border-bottom: 2px solid transparent; min-height: 44px; }
   .fop-app nav button.on { color: var(--text); border-bottom-color: var(--teal); }
-  .fop-app .tab { display: none; overflow: auto; padding: 12px; flex: 1; min-height: 0; }
+  .fop-app .tab { display: none; overflow: auto; padding: 14px; flex: 1; min-height: 0; }
   .fop-app .tab.on { display: block; }
-  .fop-app h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--text-muted); margin: 14px 0 6px; }
+  .fop-app h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--text-muted); margin: 16px 0 6px; }
   .fop-app h3:first-child { margin-top: 0; }
   .fop-app .card { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; }
   .fop-app .card:hover { border-color: var(--teal); }
@@ -87,45 +67,67 @@
   .fop-app .kv { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; margin-top: 4px; color: var(--text-muted); }
   .fop-app .kv b { color: var(--text); font-weight: 600; }
   .fop-app table { width: 100%; border-collapse: collapse; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; }
-  .fop-app th, .fop-app td { text-align: right; padding: 3px 5px; border-bottom: 1px solid var(--border); }
+  .fop-app th, .fop-app td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--border); }
   .fop-app th:first-child, .fop-app td:first-child { text-align: left; }
   .fop-app th { color: var(--text-muted); font-weight: 600; }
   .fop-app tr.best td { color: var(--fop-good); } .fop-app tr.worst td { color: var(--fop-bad); }
   .fop-app .muted { color: var(--text-muted); } .fop-app .small { font-size: 11.5px; }
-  .fop-app .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .fop-app select, .fop-app button.b { background: var(--card-bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; font: 12px system-ui; }
+  .fop-app .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .fop-app select, .fop-app button.b { background: var(--card-bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: var(--fop-btn-pad); font: var(--fop-btn-font) system-ui; min-height: 36px; }
   .fop-app button.b { cursor: pointer; } .fop-app button.b:hover { border-color: var(--teal); }
   .fop-app #log { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px; color: var(--text-muted); max-height: 140px; overflow: auto; white-space: pre; }
   .fop-app code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--bg-alt); padding: 1px 4px; border-radius: 3px; font-size: 11.5px; }
-  .fop-app .chartbox { position: relative; height: 200px; margin: 6px 0; }
+  .fop-app .chartbox { position: relative; height: 200px; margin: 8px 0; }
   .fop-app .legend { position: absolute; bottom: 18px; left: 10px; z-index: 500; background: rgba(255,255,255,.92); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--text); }
   .fop-app .legend .bar { width: 170px; height: 8px; border-radius: 2px; margin: 3px 0; }
   .fop-app .mapctl { background: rgba(255,255,255,.92); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; color: var(--text); }
+  /* Leaflet.draw's default toolbar icons (30x30px) are easy to miss on a
+     map full of other controls - scale the whole bar (icons included,
+     since they're the element's own background-image) rather than
+     fighting the icon spritesheet's fixed background-position offsets. */
+  .fop-app .leaflet-draw-toolbar { transform: scale(1.45); transform-origin: top left; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .fop-app .leaflet-draw-toolbar a { border-radius: 4px; }
   .fop-app .leaflet-popup-content { font-size: 12px; } .fop-app .leaflet-popup-content table { color: #222; }
   @media (max-width: 900px) {
     .fop-app main { grid-template-columns: 1fr; grid-template-rows: 360px 460px; height: 820px; }
     .fop-app aside { border-left: 0; border-top: 1px solid var(--border); }
   }
+  .fop-app #fsToggleInner { background: none; border: 1px solid var(--border); border-radius: 6px; color: var(--text-muted); cursor: pointer; font-size: 17px; line-height: 1; padding: 6px 10px; min-height: 44px; min-width: 44px; }
+  .fop-app #fsToggleInner:hover { border-color: var(--teal); color: var(--text); }
+  .fop-card:fullscreen { display: flex; align-items: center; background: var(--bg); }
+  .fop-card:fullscreen .fop-app {
+    width: 100%; height: 100%; display: flex; flex-direction: column;
+    --fop-sidebar: clamp(440px, 34vw, 640px); --fop-btn-pad: 9px 16px; --fop-btn-font: 15px; --fop-nav-pad: 16px 8px;
+  }
+  .fop-card:fullscreen .fop-app main { flex: 1; height: auto; min-height: 0; }
+  .fop-card:fullscreen .fop-app h2 { font-size: 19px; }
+  .fop-card:fullscreen .fop-app table { font-size: 14px; }
+  .fop-card:fullscreen .fop-app th, .fop-card:fullscreen .fop-app td { padding: 8px 10px; }
+  .fop-card:fullscreen .fop-app .chartbox { height: 260px; }
+  .fop-card:fullscreen .fop-app .small { font-size: 13px; }
 </style>
 </head>
 <body>
 
-<div class="sim-topbar">
+<div class="sim-topbar embed-hide">
   <a class="brand" href="../index.html"><span class="mark"></span> Verdantis</a>
 </div>
 
 <div class="sim-body">
-  <span class="eyebrow">Sensors &amp; Services</span>
-  <h1>Live operational dashboard &middot; Devinska</h1>
-  <p class="lede">
-    A preview of a fuller operational picture than the sensor-network simulation above - a
-    map with a draw-to-analyze tool, year-over-year NDVI/NDMI ranking, and a sensor-vs-satellite
-    correlation view - over Devinska's own pilot plot. This site has no backend to poll, so the
-    dashboard runs in a clearly-flagged DEMO mode: simulated sensors and a synthetic Sentinel-2
-    grid, generated live in your browser. Draw a rectangle or polygon on the map to try the
-    area-stats tool.
+  <span class="eyebrow embed-hide">Sensors &amp; Services</span>
+  <h1 class="embed-hide">Live operational dashboard &middot; Devinska</h1>
+  <p class="lede embed-hide">
+    Draw any rectangle or polygon inside the Devinska plot's bounding box to get real per-pixel
+    NDVI/NDWI statistics for exactly the area you draw, instead of only the plot's fixed shape -
+    then explore how that area moved week by week within any one year. The Sentinel-2 layer here
+    is real satellite-derived data, pulled through this repo's own openEO pipeline
+    (<code>build_live_explorer_grid.py</code>). This site has no backend to poll, so the 3 field
+    sensors shown below are simulated in your browser - a separate, real field-sensor feed
+    exists for this plot too (see the <a href="index.html">Sensors &amp; Services page</a>),
+    independent of this preview's 3 simulated demo sensors.
   </p>
-  <span class="demo-badge">Demo &middot; simulated sensors + synthetic Sentinel-2 grid, generated in your browser</span>
+  <span class="demo-badge embed-hide">Live Sentinel-2 statistics &middot; 3 simulated sensors (no backend)</span>
+  <p class="embed-hide"><button class="btn btn-primary" id="fsToggle" type="button">Open fullscreen &#x2922;</button></p>
 
   <div class="fop-card">
     <div class="fop-app">
@@ -133,8 +135,9 @@
         <h2>Field Operational Picture</h2>
         <span class="aoi" id="aoiName">&ndash;</span>
         <span class="sp"></span>
-        <span class="pill off" id="status">CONNECTING</span>
+        <span class="pill demo" id="status">DEMO</span>
         <span id="clock"></span>
+        <button class="b" id="fsToggleInner" type="button" title="Fullscreen">&#x26F6;</button>
       </header>
       <div id="banner"></div>
       <main id="main">
@@ -148,28 +151,38 @@
           </nav>
 
           <section class="tab on" id="tab-sensors">
-            <h3>Live sensors <span class="muted small" id="sensorCount"></span></h3>
-            <div class="row small muted" style="margin-bottom:6px">
-              <span><i class="dot" style="background:var(--fop-measured)"></i> measured</span>
-              <span><i class="dot" style="background:var(--fop-model)"></i> model</span>
-              <span><i class="dot" style="background:var(--fop-sim)"></i> simulated</span>
-            </div>
+            <h3>Sensors <span class="muted small" id="sensorCount"></span></h3>
             <div id="sensorList"></div>
             <h3>Selected sensor</h3>
             <div class="row"><span id="selSensor" class="muted">click a sensor</span><select id="selVar"></select></div>
             <div class="chartbox"><canvas id="tsChart"></canvas></div>
-            <h3>Stream log</h3>
+            <h3>Log</h3>
             <div id="log"></div>
           </section>
 
           <section class="tab" id="tab-area">
             <h3>Drawn area</h3>
-            <p class="muted small" id="areaHint">Draw a polygon or rectangle on the map (tools top-left). Statistics come from the
-              Sentinel-2 seasonal composites (JJA median, per year).</p>
+            <p class="muted small" id="areaHint">Draw a polygon or rectangle on the map (tools top-left). Yearly
+              statistics come from the Sentinel-2 JJA (summer) median composite, per year.</p>
             <div id="areaInfo"></div>
             <div class="chartbox"><canvas id="areaChart"></canvas></div>
             <div id="areaTable"></div>
-            <div class="row" style="margin-top:8px"><button class="b" id="dlArea">Download CSV</button></div>
+            <div class="row" style="margin-top:8px"><button class="b" id="dlArea">Download CSV</button>
+              <span class="muted small">includes sd/p10/p90 and plot-wide stats not shown above</span></div>
+
+            <h3>Within-year dynamics</h3>
+            <p class="muted small">Pick a year to see that drawn area's week-by-week NDVI/NDWI for the whole year.</p>
+            <div class="row"><span class="small">Year:</span><select id="weekYearSel"></select></div>
+            <div class="chartbox"><canvas id="weekChart"></canvas></div>
+
+            <h3>Compare two years</h3>
+            <p class="muted small">Overlay two years' week-by-week curves (by week of year) for the same drawn area.</p>
+            <div class="row">
+              <span class="small">A:</span><select id="cmpYearA"></select>
+              <span class="small">B:</span><select id="cmpYearB"></select>
+              <span class="small">Index:</span><select id="cmpYearIdx"><option value="ndvi">NDVI</option><option value="ndwi">NDWI</option></select>
+            </div>
+            <div class="chartbox"><canvas id="cmpYearChart"></canvas></div>
           </section>
 
           <section class="tab" id="tab-years">
@@ -182,37 +195,36 @@
           <section class="tab" id="tab-compare">
             <h3>Sensor vs satellite</h3>
             <div id="cmpInfo" class="small muted"></div>
-            <div class="row" style="margin:6px 0"><select id="cmpVar"></select><select id="cmpIdx"><option>ndvi</option><option>ndmi</option></select></div>
-            <div class="chartbox" style="height:230px"><canvas id="cmpChart"></canvas></div>
-            <div id="cmpTable"></div>
           </section>
         </aside>
       </main>
     </div>
   </div>
 
-  <p class="note">
+  <p class="note embed-hide">
     <strong>What's real vs. simulated here</strong> - the map, draw tool, tabs, and chart wiring
-    are all genuinely functional; the sensor readings and Sentinel-2 grid underneath them are
-    generated in-browser because there's no backend for this static site to poll - the same
-    constraint the "Live dashboard demonstration" chart above explains. See the
-    <a href="live-dashboard-groningen.html">Groningen preview</a> for what this same dashboard
-    looks like once it's backed by real Sentinel-2 statistics.
+    are all genuinely functional, and the Sentinel-2 NDVI/NDWI grid and year ranking are real
+    satellite statistics for the Devinska plot's own bounding box, not synthetic placeholders.
+    The 3 field sensors shown here are simulated in your browser, because there's no backend
+    for this static site to poll - a separate, real field-sensor feed exists for this plot
+    too (see the <a href="index.html">Sensors &amp; Services page</a>), independent of this
+    preview's 3 simulated demo sensors. The same dashboard also lives inside Devinska's own
+    client site, in the slot that used to hold the Sector Explorer. See the
+    <a href="live-dashboard-groningen.html">Groningen</a> or
+    <a href="live-dashboard-valice.html">Valice</a> previews for the same dashboard over
+    other pilot areas.
   </p>
 </div>
 
 <script>
 (() => {
 "use strict";
-// ------------------------------------------------------------------ config
 const qs = new URLSearchParams(location.search);
+if (qs.get("embed") === "1" || window.self !== window.top) document.body.classList.add("embedded");
 const API = (qs.get("api") ?? window.FOP_API ?? document.body.dataset.api ?? "").replace(/\/$/, "");
-// Fallback AOI = Devinska's own pilot plot (same PLOT_BOUNDS as
-// docs/sensors/index.html), not the reference build's Groningen test area.
-const DEFAULT_AOI = { name: "Devinska Nova Ves – Verdantis pilot plot", bbox: [16.976556, 48.218328, 16.991429, 48.227495] };
-const KIND_COLOR = { measured: "#1f7a8c", model: "#c07a20", simulated: "#57655c", virtual: "#57655c" };
-const S = { mode: "connecting", aoi: null, sensors: new Map(), selected: null, grid: null, gridLayer: null,
-            year: null, index: "ndvi", drawn: null, areaRows: [], buffers: new Map() };
+const DEFAULT_AOI = { name: "Devinska Nova Ves, SK plot", bbox: [16.976556, 48.218328, 16.991429, 48.227495] };
+const S = { aoi: null, sensors: new Map(), selected: null, grid: null, weeklyGrid: null, gridLayer: null,
+            year: null, index: "ndvi", drawn: null, areaRows: [], areaRowsFull: [], buffers: new Map() };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -224,17 +236,10 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + b.dataset.tab));
 });
-
-function setStatus(mode, text) {
-  S.mode = mode;
-  const el = $("status");
-  el.className = "pill " + ({ live: "live", demo: "demo" }[mode] || "off");
-  el.textContent = text;
-}
 function banner(msg) {
   const b = $("banner");
-  if (!msg) { b.style.display = "none"; $("main").classList.remove("has-banner"); return; }
-  b.innerHTML = msg; b.style.display = "block"; $("main").classList.add("has-banner");
+  if (!msg) { b.style.display = "none"; return; }
+  b.innerHTML = msg; b.style.display = "block";
 }
 function logLine(s) {
   const el = $("log");
@@ -246,7 +251,7 @@ const map = L.map("map", { preferCanvas: true, zoomControl: true });
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo(map);
-map.createPane("gridPane").style.zIndex = 350; // below vectors/markers (overlayPane = 400)
+map.createPane("gridPane").style.zIndex = 350;
 const gridRenderer = L.canvas({ padding: 0.2, pane: "gridPane" });
 const sensorLayer = L.layerGroup().addTo(map);
 const drawnItems = new L.FeatureGroup().addTo(map);
@@ -259,15 +264,14 @@ map.addControl(new L.Control.Draw({
 }));
 map.on(L.Draw.Event.CREATED, e => { drawnItems.addLayer(e.layer); selectShape(e.layer); e.layer.on("click", () => selectShape(e.layer)); });
 map.on(L.Draw.Event.EDITED, e => e.layers.eachLayer(l => selectShape(l)));
-map.on(L.Draw.Event.DELETED, () => { S.drawn = null; renderArea(); });
+map.on(L.Draw.Event.DELETED, () => { S.drawn = null; renderArea(); renderWeek(); });
 
-// year / index control
 const LayerCtl = L.Control.extend({
   onAdd() {
     const d = L.DomUtil.create("div", "mapctl");
     d.innerHTML = `<div class="row"><b>S2 layer</b>
       <select id="yearSel"></select>
-      <select id="idxSel"><option value="ndvi">NDVI</option><option value="ndmi">NDMI</option></select>
+      <select id="idxSel"><option value="ndvi">NDVI</option><option value="ndwi">NDWI</option></select>
       <label class="small"><input type="checkbox" id="gridOn" checked> show</label></div>`;
     L.DomEvent.disableClickPropagation(d);
     return d;
@@ -278,7 +282,7 @@ const legend = L.DomUtil.create("div", "legend", $("map"));
 
 const RAMPS = {
   ndvi: { min: 0.0, max: 0.9, stops: ["#8c5a2b", "#d9b65b", "#f3ef8a", "#8fcf5b", "#2f8f3a", "#0d4d1f"] },
-  ndmi: { min: -0.3, max: 0.5, stops: ["#8c5a2b", "#d9b65b", "#e8eecf", "#7cc3d6", "#2a77b8", "#0b3b78"] },
+  ndwi: { min: -0.3, max: 0.5, stops: ["#8c5a2b", "#d9b65b", "#e8eecf", "#7cc3d6", "#2a77b8", "#0b3b78"] },
 };
 function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 function colorFor(v, idx) {
@@ -296,18 +300,11 @@ function drawLegend() {
 }
 
 // ------------------------------------------------------------------ AOI
-async function loadAOI() {
-  try {
-    const a = await getJSON(API + "/api/aoi");
-    S.aoi = { name: a.properties.name, bbox: a.bbox, center: a.center, size_km: a.properties.size_km };
-    return true;
-  } catch {
-    const [x0, y0, x1, y1] = DEFAULT_AOI.bbox;
-    const center = [(y0 + y1) / 2, (x0 + x1) / 2];
-    const sizeKm = (x1 - x0) * 111.320 * Math.cos(center[0] * Math.PI / 180);
-    S.aoi = { name: DEFAULT_AOI.name, center, size_km: +sizeKm.toFixed(2), bbox: DEFAULT_AOI.bbox };
-    return false;
-  }
+function loadAOI() {
+  const [x0, y0, x1, y1] = DEFAULT_AOI.bbox;
+  const center = [(y0 + y1) / 2, (x0 + x1) / 2];
+  const sizeKm = (x1 - x0) * 111.320 * Math.cos(center[0] * Math.PI / 180);
+  S.aoi = { name: DEFAULT_AOI.name, center, size_km: +sizeKm.toFixed(2), bbox: DEFAULT_AOI.bbox };
 }
 function drawAOI() {
   const [x0, y0, x1, y1] = S.aoi.bbox;
@@ -316,44 +313,42 @@ function drawAOI() {
   $("aoiName").textContent = `${S.aoi.name} · ${S.aoi.size_km}×${S.aoi.size_km} km`;
 }
 
-// ------------------------------------------------------------------ sensors
+// ------------------------------------------------------------------ sensors (3 fixed, simulated)
 function upsertObs(o) {
   let s = S.sensors.get(o.sensor_id);
   if (!s) {
-    s = { id: o.sensor_id, name: o.name, kind: o.kind, provider: o.provider, lat: o.lat, lon: o.lon, values: {} };
+    s = { id: o.sensor_id, name: o.name, lat: o.lat, lon: o.lon, values: {} };
     S.sensors.set(o.sensor_id, s);
-    s.marker = L.circleMarker([o.lat, o.lon], { radius: 7, weight: 2, color: "#fff", fillColor: KIND_COLOR[o.kind] || "#999",
-      fillOpacity: 0.95, dashArray: o.kind === "simulated" ? "2 2" : null }).addTo(sensorLayer);
+    s.marker = L.circleMarker([o.lat, o.lon], { radius: 7, weight: 2, color: "#fff", fillColor: "#57655c",
+      fillOpacity: 0.95, dashArray: "2 2" }).addTo(sensorLayer);
     s.marker.on("click", () => selectSensor(s.id));
   }
   s.values[o.variable] = { value: o.value, unit: o.unit, ts: o.ts };
   s.marker.bindPopup(sensorPopup(s));
-  // short in-memory buffer (used in demo mode and to append live points to the chart)
   const key = o.sensor_id + "|" + o.variable, buf = S.buffers.get(key) || [];
   buf.push({ ts: o.ts, value: o.value }); if (buf.length > 2000) buf.shift(); S.buffers.set(key, buf);
   if (S.selected === o.sensor_id && $("selVar").value === o.variable) appendTsPoint(o);
 }
 function sensorPopup(s) {
   const rows = Object.entries(s.values).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${fmt(v.value, 3)} ${esc(v.unit)}</td></tr>`).join("");
-  return `<b>${esc(s.name)}</b><br><span style="color:#666">${esc(s.kind)} · ${esc(s.provider)}</span><table>${rows}</table>`;
+  return `<b>${esc(s.name)}</b><br><span style="color:#666">simulated</span><table>${rows}</table>`;
 }
 let renderQueued = false;
 function renderSensorList() {
   if (renderQueued) return; renderQueued = true;
   requestAnimationFrame(() => {
     renderQueued = false;
-    const list = [...S.sensors.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
+    const list = [...S.sensors.values()].sort((a, b) => a.name.localeCompare(b.name));
     $("sensorCount").textContent = `(${list.length})`;
     $("sensorList").innerHTML = list.map(s => {
       const vals = Object.entries(s.values).slice(0, 4).map(([k, v]) => `<span>${esc(k)}</span><b>${fmt(v.value, 3)} ${esc(v.unit)}</b>`).join("");
       const last = Object.values(s.values).map(v => v.ts).sort().pop();
-      return `<div class="card" data-id="${esc(s.id)}"><div class="t"><i class="dot" style="background:${KIND_COLOR[s.kind] || "#999"}"></i>${esc(s.name)}</div>
+      return `<div class="card" data-id="${esc(s.id)}"><div class="t"><i class="dot" style="background:#57655c"></i>${esc(s.name)}</div>
         <div class="kv">${vals}<span>updated</span><b>${esc((last || "").slice(0, 19).replace("T", " "))}</b></div></div>`;
-    }).join("") || `<p class="muted">No sensors yet – waiting for the first poll.</p>`;
+    }).join("") || `<p class="muted">No sensors yet.</p>`;
     $("sensorList").querySelectorAll(".card").forEach(c => c.onclick = () => selectSensor(c.dataset.id));
   });
 }
-
 const tsChart = new Chart($("tsChart"), {
   type: "line", data: { datasets: [{ data: [], borderColor: "#2c7a3c", pointRadius: 0, borderWidth: 1.5 }] },
   options: { animation: false, maintainAspectRatio: false, plugins: { legend: { display: false } },
@@ -370,77 +365,39 @@ async function selectSensor(id) {
   $("selVar").onchange = () => loadSeries();
   loadSeries();
 }
-async function loadSeries() {
+function loadSeries() {
   const id = S.selected, v = $("selVar").value; if (!id || !v) return;
-  let pts = [];
-  if (S.mode === "live") {
-    try { pts = await getJSON(`${API}/api/readings?sensor_id=${encodeURIComponent(id)}&variable=${encodeURIComponent(v)}&hours=48`); }
-    catch { pts = []; }
-  } else pts = S.buffers.get(id + "|" + v) || [];
+  const pts = S.buffers.get(id + "|" + v) || [];
   tsChart.data.datasets[0].data = pts.map(p => ({ x: Date.parse(p.ts), y: p.value }));
   tsChart.update();
 }
 function appendTsPoint(o) { tsChart.data.datasets[0].data.push({ x: Date.parse(o.ts), y: o.value }); tsChart.update("none"); }
 
-async function startLive() {
-  const fc = await getJSON(API + "/api/sensors");
-  fc.features.forEach(f => Object.entries(f.properties.values).forEach(([variable, v]) => upsertObs({
-    sensor_id: f.properties.id, name: f.properties.name, kind: f.properties.kind, provider: f.properties.provider,
-    lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], variable, value: v.value, unit: v.unit, ts: v.ts })));
-  renderSensorList();
-  const es = new EventSource(API + "/api/stream");
-  es.addEventListener("open", () => setStatus("live", "LIVE"));
-  es.addEventListener("obs", e => { const o = JSON.parse(e.data); upsertObs(o); renderSensorList(); logLine(`${o.sensor_id} ${o.variable}=${fmt(o.value, 3)}`); });
-  es.addEventListener("error", () => setStatus("reconnecting", "RECONNECTING"));
-}
-
-// Demo mode: in-browser simulated probes so the page works without any backend.
 function startDemo() {
-  setStatus("demo", "DEMO – NO BACKEND");
+  setStatus();
   const [x0, y0, x1, y1] = S.aoi.bbox;
+  const probes = [
+    { id: "demo:sensor01", lat: y0 + 0.22 * (y1 - y0), lon: x0 + 0.20 * (x1 - x0), base: 0.26 },
+    { id: "demo:sensor02", lat: y0 + 0.55 * (y1 - y0), lon: x0 + 0.62 * (x1 - x0), base: 0.31 },
+    { id: "demo:sensor03", lat: y0 + 0.80 * (y1 - y0), lon: x0 + 0.40 * (x1 - x0), base: 0.24 },
+  ];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const probes = Array.from({ length: 6 }, (_, i) => ({ id: `demo:probe${i}`, lat: y0 + rnd() * (y1 - y0), lon: x0 + rnd() * (x1 - x0), base: 0.22 + rnd() * 0.16 }));
   const tick = () => {
     const now = new Date(), h = now.getUTCHours() + now.getUTCMinutes() / 60;
-    probes.forEach(p => {
-      const common = { sensor_id: p.id, name: `SIMULATED ${p.id.split(":")[1]}`, kind: "simulated", provider: "browser-demo", lat: p.lat, lon: p.lon, ts: now.toISOString() };
+    probes.forEach((p, i) => {
+      const common = { sensor_id: p.id, name: `SIMULATED sensor${i + 1}`, lat: p.lat, lon: p.lon, ts: now.toISOString() };
       upsertObs({ ...common, variable: "soil_moisture_10cm", unit: "m³/m³", value: p.base - 0.02 * Math.sin((h - 6) / 24 * 2 * Math.PI) + (rnd() - 0.5) * 0.008 });
-      upsertObs({ ...common, variable: "soil_temp_10cm", unit: "°C", value: 8 + 5 * Math.sin((h - 9) / 24 * 2 * Math.PI) + (rnd() - 0.5) * 0.4 });
+      upsertObs({ ...common, variable: "soil_temp_10cm", unit: "°C", value: 9 + 6 * Math.sin((h - 9) / 24 * 2 * Math.PI) + (rnd() - 0.5) * 0.4 });
     });
     renderSensorList(); logLine("demo tick (simulated)");
   };
   tick(); setInterval(tick, 5000);
 }
+function setStatus() { $("status").textContent = "DEMO – NO BACKEND"; }
 
 // ------------------------------------------------------------------ S2 grid
 async function loadGrid() {
-  for (const url of [API + "/data/s2/grid.json", "./data/devinska/s2/grid.json"]) {
-    try { return await getJSON(url); } catch { /* try next */ }
-  }
-  return syntheticGrid();
-}
-// Clearly-flagged synthetic grid (only used when no real S2 output is reachable).
-function syntheticGrid() {
-  const [x0, y0, x1, y1] = S.aoi.bbox, n = 100;
-  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const parcels = Array.from({ length: 70 }, () => ({ x: x0 + rnd() * (x1 - x0), y: y0 + rnd() * (y1 - y0), crop: rnd() }));
-  const years = Array.from({ length: 10 }, (_, i) => 2017 + i);
-  const yEff = Object.fromEntries(years.map(y => [y, (rnd() - 0.5) * 0.16]));
-  const lon = [], lat = [], pid = [];
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const la = y1 - (j + 0.5) * (y1 - y0) / n, lo = x0 + (i + 0.5) * (x1 - x0) / n;
-    lon.push(lo); lat.push(la);
-    let best = 0, bd = 1e9; parcels.forEach((p, k) => { const d = (p.x - lo) ** 2 * 0.36 + (p.y - la) ** 2; if (d < bd) { bd = d; best = k; } });
-    pid.push(best);
-  }
-  const data = {};
-  years.forEach(y => {
-    const ndvi = pid.map(k => { const c = parcels[k].crop; return +(Math.min(0.92, 0.35 + 0.5 * c + yEff[y] * (1.2 - c) + (rnd() - 0.5) * 0.06)).toFixed(3); });
-    data[y] = { ndvi, ndmi: ndvi.map(v => +(v * 0.6 - 0.15 + (rnd() - 0.5) * 0.05).toFixed(3)) };
-  });
-  const score = years.map(y => [y, data[y].ndvi.reduce((a, b) => a + b, 0)]).sort((a, b) => b[1] - a[1]);
-  return { meta: { synthetic: true, source: "SYNTHETIC (browser-generated)", cell_m: 50, nx: n, ny: n, years,
-                   best: score[0][0], worst: score.at(-1)[0], season: "JJA median composite" }, lon, lat, data };
+  try { return await getJSON("./data/devinska/s2/grid.json"); } catch { return null; }
 }
 function buildGridLayer() {
   const g = S.grid, lat0 = S.aoi.center[0];
@@ -460,13 +417,13 @@ map.on("click", e => {
   const g = S.grid; let best = -1, bd = 1e9;
   for (let k = 0; k < g.lon.length; k++) { const d = (g.lon[k] - e.latlng.lng) ** 2 * 0.36 + (g.lat[k] - e.latlng.lat) ** 2; if (d < bd) { bd = d; best = k; } }
   if (best < 0 || bd > 1e-6) return;
-  const rows = g.meta.years.map(y => `<tr><td>${y}</td><td>${fmt(g.data[y].ndvi[best])}</td><td>${fmt(g.data[y].ndmi[best])}</td></tr>`).join("");
-  L.popup().setLatLng(e.latlng).setContent(`<b>S2 cell ${g.meta.cell_m} m</b><table><tr><th>year</th><th>NDVI</th><th>NDMI</th></tr>${rows}</table>`).openOn(map);
+  const rows = g.meta.years.map(y => `<tr><td>${y}</td><td>${fmt(g.data[y].ndvi[best])}</td><td>${fmt(g.data[y].ndwi[best])}</td></tr>`).join("");
+  L.popup().setLatLng(e.latlng).setContent(`<b>S2 cell ${g.meta.cell_m} m</b><table><tr><th>year</th><th>NDVI</th><th>NDWI</th></tr>${rows}</table>`).openOn(map);
 });
 map.on("draw:drawstart", () => S.drawingActive = true);
 map.on("draw:drawstop", () => setTimeout(() => S.drawingActive = false, 50));
 
-// ------------------------------------------------------------------ area stats
+// ------------------------------------------------------------------ area stats (brief: mean + residual only)
 function pointInPoly(x, y, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -475,17 +432,36 @@ function pointInPoly(x, y, ring) {
   }
   return inside;
 }
+function meanOf(arr) {
+  const v = arr.filter(x => x != null && isFinite(x));
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+// Fuller stats than the UI shows (mean + residual only, per the brief
+// operational-picture table) - kept for CSV export only, for anyone who
+// wants the spread/variability behind that single mean number.
 function stats(arr) {
-  const v = arr.filter(x => x != null && isFinite(x)); if (!v.length) return { n: 0 };
+  const v = arr.filter(x => x != null && isFinite(x));
+  if (!v.length) return { n: 0, mean: null, sd: null, p10: null, p90: null };
   const m = v.reduce((a, b) => a + b, 0) / v.length;
   const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length);
   const s = [...v].sort((a, b) => a - b), q = p => s[Math.min(s.length - 1, Math.floor(p * s.length))];
-  return { n: v.length, mean: m, sd, p10: q(0.1), p50: q(0.5), p90: q(0.9) };
+  return { n: v.length, mean: m, sd, p10: q(0.1), p90: q(0.9) };
+}
+function drawnRing() { return S.drawn ? S.drawn.getLatLngs()[0].map(p => [p.lng, p.lat]) : null; }
+function indicesInRing(lonArr, latArr, ring) {
+  const xs = ring.map(r => r[0]), ys = ring.map(r => r[1]);
+  const [bx0, bx1, by0, by1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const idx = [];
+  for (let k = 0; k < lonArr.length; k++) {
+    const x = lonArr[k], y = latArr[k];
+    if (x >= bx0 && x <= bx1 && y >= by0 && y <= by1 && pointInPoly(x, y, ring)) idx.push(k);
+  }
+  return idx;
 }
 function selectShape(layer) {
   S.drawn = layer;
   drawnItems.eachLayer(l => l.setStyle?.({ color: l === layer ? "#2c7a3c" : "#bbbbbb", weight: l === layer ? 3 : 1.5 }));
-  renderArea();
+  renderArea(); renderWeek();
   document.querySelector('nav button[data-tab="area"]').click();
 }
 const areaChart = new Chart($("areaChart"), { type: "bar", data: { labels: [], datasets: [] },
@@ -493,55 +469,126 @@ const areaChart = new Chart($("areaChart"), { type: "bar", data: { labels: [], d
     scales: { x: { ticks: { color: "#57655c" } }, y: { ticks: { color: "#57655c" } } } } });
 function renderArea() {
   if (!S.drawn || !S.grid) {
-    $("areaInfo").innerHTML = ""; $("areaTable").innerHTML = ""; areaChart.data.labels = []; areaChart.data.datasets = []; areaChart.update(); S.areaRows = []; return;
+    $("areaInfo").innerHTML = ""; $("areaTable").innerHTML = ""; areaChart.data.labels = []; areaChart.data.datasets = []; areaChart.update(); S.areaRows = []; S.areaRowsFull = []; return;
   }
-  const ring = S.drawn.getLatLngs()[0].map(p => [p.lng, p.lat]);
-  const xs = ring.map(r => r[0]), ys = ring.map(r => r[1]);
-  const [bx0, bx1, by0, by1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const g = S.grid, idx = [];
-  for (let k = 0; k < g.lon.length; k++) {
-    const x = g.lon[k], y = g.lat[k];
-    if (x >= bx0 && x <= bx1 && y >= by0 && y <= by1 && pointInPoly(x, y, ring)) idx.push(k);
-  }
+  const ring = drawnRing(), g = S.grid, idx = indicesInRing(g.lon, g.lat, ring);
   const areaHa = (L.GeometryUtil?.geodesicArea ? L.GeometryUtil.geodesicArea(S.drawn.getLatLngs()[0]) : idx.length * g.meta.cell_m ** 2) / 1e4;
-  if (!idx.length) { $("areaInfo").innerHTML = `<p class="muted">No S2 cells inside the drawn area (draw inside the AOI, ≥ ${g.meta.cell_m} m wide).</p>`; return; }
-  // AOI-wide means for anomaly
+  if (!idx.length) { $("areaInfo").innerHTML = `<p class="muted">No S2 cells inside the drawn area.</p>`; return; }
   const rows = g.meta.years.map(y => {
-    const nd = stats(idx.map(k => g.data[y].ndvi[k])), nm = stats(idx.map(k => g.data[y].ndmi[k]));
-    const aoi = stats(g.data[y].ndvi);
-    return { year: y, n: nd.n, ndvi_mean: nd.mean, ndvi_sd: nd.sd, ndvi_p10: nd.p10, ndvi_p90: nd.p90, ndmi_mean: nm.mean, ndvi_anom_vs_aoi: nd.mean - aoi.mean };
+    const ndviMean = meanOf(idx.map(k => g.data[y].ndvi[k]));
+    const ndwiMean = meanOf(idx.map(k => g.data[y].ndwi[k]));
+    const aoiNdvi = meanOf(g.data[y].ndvi), aoiNdwi = meanOf(g.data[y].ndwi);
+    return { year: y, ndvi_mean: ndviMean, ndvi_residual: (ndviMean == null || aoiNdvi == null) ? null : ndviMean - aoiNdvi,
+              ndwi_mean: ndwiMean, ndwi_residual: (ndwiMean == null || aoiNdwi == null) ? null : ndwiMean - aoiNdwi };
   });
-  const valid = rows.filter(r => r.n > 0), sorted = [...valid].sort((a, b) => b.ndvi_mean - a.ndvi_mean);
+  const valid = rows.filter(r => r.ndvi_mean != null), sorted = [...valid].sort((a, b) => b.ndvi_mean - a.ndvi_mean);
   const best = sorted[0]?.year, worst = sorted.at(-1)?.year;
   S.areaRows = rows;
+  // Richer export-only rows (sd/p10/p90, cell counts, area) - not shown on
+  // the operational picture itself, only in the downloaded CSV.
+  S.areaRowsFull = g.meta.years.map(y => {
+    const ndviS = stats(idx.map(k => g.data[y].ndvi[k])), ndwiS = stats(idx.map(k => g.data[y].ndwi[k]));
+    const aoiNdviS = stats(g.data[y].ndvi), aoiNdwiS = stats(g.data[y].ndwi);
+    return {
+      year: y, area_ha: +areaHa.toFixed(2), cell_m: g.meta.cell_m, n_cells: idx.length,
+      ndvi_mean: ndviS.mean, ndvi_sd: ndviS.sd, ndvi_p10: ndviS.p10, ndvi_p90: ndviS.p90,
+      ndvi_residual_vs_plot_mean: (ndviS.mean == null || aoiNdviS.mean == null) ? null : ndviS.mean - aoiNdviS.mean,
+      ndwi_mean: ndwiS.mean, ndwi_sd: ndwiS.sd, ndwi_p10: ndwiS.p10, ndwi_p90: ndwiS.p90,
+      ndwi_residual_vs_plot_mean: (ndwiS.mean == null || aoiNdwiS.mean == null) ? null : ndwiS.mean - aoiNdwiS.mean,
+      plot_ndvi_mean: aoiNdviS.mean, plot_ndvi_sd: aoiNdviS.sd, plot_ndwi_mean: aoiNdwiS.mean, plot_ndwi_sd: aoiNdwiS.sd,
+      plot_n_cells: g.lon.length,
+    };
+  });
   $("areaInfo").innerHTML = `<div class="kv"><span>area</span><b>${fmt(areaHa, 1)} ha</b><span>S2 cells</span><b>${idx.length} × ${g.meta.cell_m} m</b>
     <span>best year</span><b style="color:var(--fop-good)">${best}</b><span>worst year</span><b style="color:var(--fop-bad)">${worst}</b></div>`;
-  $("areaTable").innerHTML = `<table><tr><th>year</th><th>NDVI</th><th>sd</th><th>p10</th><th>p90</th><th>NDMI</th><th>Δ AOI</th></tr>` +
-    rows.map(r => `<tr class="${r.year === best ? "best" : r.year === worst ? "worst" : ""}"><td>${r.year}</td><td>${fmt(r.ndvi_mean)}</td><td>${fmt(r.ndvi_sd)}</td>
-      <td>${fmt(r.ndvi_p10)}</td><td>${fmt(r.ndvi_p90)}</td><td>${fmt(r.ndmi_mean)}</td><td>${fmt(r.ndvi_anom_vs_aoi)}</td></tr>`).join("") + `</table>`;
+  $("areaTable").innerHTML = `<table><tr><th>year</th><th>NDVI</th><th>Δ NDVI</th><th>NDWI</th><th>Δ NDWI</th></tr>` +
+    rows.map(r => `<tr class="${r.year === best ? "best" : r.year === worst ? "worst" : ""}"><td>${r.year}</td><td>${fmt(r.ndvi_mean)}</td>
+      <td>${fmt(r.ndvi_residual)}</td><td>${fmt(r.ndwi_mean)}</td><td>${fmt(r.ndwi_residual)}</td></tr>`).join("") + `</table>
+    <p class="muted small">Δ = residual vs. the whole plot's own mean that year.</p>`;
   areaChart.data.labels = rows.map(r => r.year);
   areaChart.data.datasets = [
     { label: "NDVI mean", data: rows.map(r => r.ndvi_mean), backgroundColor: rows.map(r => r.year === best ? "#2c7a3c" : r.year === worst ? "#b0442f" : "rgba(44,122,60,0.5)") },
-    { label: "NDMI mean", data: rows.map(r => r.ndmi_mean), backgroundColor: "#1f7a8c" }];
+    { label: "NDWI mean", data: rows.map(r => r.ndwi_mean), backgroundColor: "#1f7a8c" }];
   areaChart.update();
 }
 $("dlArea").onclick = () => {
-  if (!S.areaRows.length) return;
-  const cols = Object.keys(S.areaRows[0]);
-  const csv = [cols.join(","), ...S.areaRows.map(r => cols.map(c => r[c] ?? "").join(","))].join("\n");
+  if (!S.areaRowsFull?.length) return;
+  const cols = Object.keys(S.areaRowsFull[0]);
+  const csv = [cols.join(","), ...S.areaRowsFull.map(r => cols.map(c => r[c] ?? "").join(","))].join("\n");
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: "area_stats.csv" });
   a.click(); URL.revokeObjectURL(a.href);
 };
+
+// ------------------------------------------------------------------ within-year (weekly) dynamics
+const weekChart = new Chart($("weekChart"), {
+  type: "line", data: { datasets: [] },
+  options: { animation: false, maintainAspectRatio: false, parsing: false,
+    plugins: { legend: { labels: { color: "#57655c" } } },
+    scales: { x: { type: "linear", title: { display: true, text: "week of year", color: "#57655c" }, ticks: { color: "#57655c" } },
+              y: { title: { display: true, text: "mean over drawn area", color: "#57655c" }, ticks: { color: "#57655c" } } } }
+});
+async function loadWeeklyGrid() {
+  try { return await getJSON("./data/devinska/s2/weekly_grid.json"); } catch { return null; }
+}
+// Week-by-week (ndvi, ndwi) points for one year, averaged over the
+// currently drawn area's weekly-grid cells - shared by the single-year
+// chart above and the two-year comparison chart below.
+function weekSeriesForYear(year) {
+  const wg = S.weeklyGrid, empty = { ndvi: [], ndwi: [] };
+  if (!wg || !S.drawn || !year) return empty;
+  const ring = drawnRing(), idx = indicesInRing(wg.lon, wg.lat, ring);
+  if (!idx.length) return empty;
+  const weeksInYear = wg.meta.weeks.filter(w => w.slice(0, 4) === String(year));
+  const ndviPts = [], ndwiPts = [];
+  weeksInYear.forEach(w => {
+    const d = new Date(w), doy = Math.round((d - new Date(d.getUTCFullYear(), 0, 0)) / 864e5);
+    const row = wg.data[w]; if (!row) return;
+    const nd = meanOf(idx.map(k => row.ndvi[k])), nw = meanOf(idx.map(k => row.ndwi[k]));
+    if (nd != null) ndviPts.push({ x: doy, y: nd });
+    if (nw != null) ndwiPts.push({ x: doy, y: nw });
+  });
+  return { ndvi: ndviPts, ndwi: ndwiPts };
+}
+function renderWeek() {
+  const series = weekSeriesForYear($("weekYearSel").value);
+  weekChart.data.datasets = [
+    { label: "NDVI", data: series.ndvi, borderColor: "#2c7a3c", borderWidth: 2, pointRadius: 2 },
+    { label: "NDWI", data: series.ndwi, borderColor: "#1f7a8c", borderWidth: 2, pointRadius: 2 },
+  ];
+  weekChart.update();
+  renderYearCompare();
+}
+$("weekYearSel").onchange = renderWeek;
+
+// ------------------------------------------------------------------ compare two years (within-year curves)
+const cmpYearChart = new Chart($("cmpYearChart"), {
+  type: "line", data: { datasets: [] },
+  options: { animation: false, maintainAspectRatio: false, parsing: false,
+    plugins: { legend: { labels: { color: "#57655c" } } },
+    scales: { x: { type: "linear", title: { display: true, text: "week of year", color: "#57655c" }, ticks: { color: "#57655c" } },
+              y: { title: { display: true, text: "mean over drawn area", color: "#57655c" }, ticks: { color: "#57655c" } } } }
+});
+function renderYearCompare() {
+  const yA = $("cmpYearA").value, yB = $("cmpYearB").value, idx = $("cmpYearIdx").value;
+  const sA = weekSeriesForYear(yA)[idx] || [], sB = weekSeriesForYear(yB)[idx] || [];
+  cmpYearChart.data.datasets = [
+    { label: String(yA), data: sA, borderColor: "#2c7a3c", borderWidth: 2, pointRadius: 2 },
+    { label: String(yB), data: sB, borderColor: "#c07a20", borderWidth: 2, pointRadius: 2 },
+  ];
+  cmpYearChart.options.scales.y.title.text = idx.toUpperCase() + " - mean over drawn area";
+  cmpYearChart.update();
+}
+$("cmpYearA").onchange = $("cmpYearB").onchange = $("cmpYearIdx").onchange = renderYearCompare;
 
 // ------------------------------------------------------------------ years tab
 const yearsChart = new Chart($("yearsChart"), { type: "line", data: { datasets: [] },
   options: { animation: false, maintainAspectRatio: false, parsing: false,
     plugins: { legend: { labels: { color: "#57655c", filter: i => /best|worst/.test(i.text) } } },
-    scales: { x: { type: "linear", min: 90, max: 275, title: { display: true, text: "day of year", color: "#57655c" }, ticks: { color: "#57655c" } },
-              y: { title: { display: true, text: "AOI median NDVI", color: "#57655c" }, ticks: { color: "#57655c" } } } } });
+    scales: { x: { type: "linear", min: 0, max: 365, title: { display: true, text: "day of year", color: "#57655c" }, ticks: { color: "#57655c" } },
+              y: { title: { display: true, text: "AOI mean NDVI", color: "#57655c" }, ticks: { color: "#57655c" } } } } });
 async function renderYears() {
   let sum = null;
-  if (!S.grid.meta.synthetic) { try { sum = await getJSON(API + "/api/s2/summary"); } catch { try { sum = await getJSON("./data/devinska/s2/yearly_stats.json"); } catch {} } }
+  try { sum = await getJSON("./data/devinska/s2/yearly_stats.json"); } catch {}
   if (sum) {
     $("yearsInfo").innerHTML = `Best <b style="color:var(--fop-good)">${sum.best}</b>, worst <b style="color:var(--fop-bad)">${sum.worst}</b>. Score: ${esc(sum.method)}.`;
     const byYear = {};
@@ -552,66 +599,58 @@ async function renderYears() {
                borderWidth: tag ? 2.5 : 1, pointRadius: tag ? 2 : 0, order: tag ? 0 : 1 };
     });
     yearsChart.update();
-    $("yearsTable").innerHTML = `<table><tr><th>year</th><th>JJA dates</th><th>NDVI</th><th>NDMI</th><th>score</th><th>peak</th></tr>` +
-      sum.years.map(r => `<tr class="${r.flag || ""}"><td>${r.year}${r.low_confidence ? "*" : ""}</td><td>${r.n_dates_jja}</td><td>${fmt(r.ndvi_jja_mean)}</td>
-        <td>${fmt(r.ndmi_jja_mean)}</td><td>${fmt(r.score, 2)}</td><td>${esc(r.ndvi_peak_date || "")}</td></tr>`).join("") +
-      `</table><p class="muted small">* low confidence: too few clear JJA dates; excluded from best/worst.</p>`;
+    $("yearsTable").innerHTML = `<table><tr><th>year</th><th>NDVI</th><th>NDWI</th><th>score</th></tr>` +
+      sum.years.map(r => `<tr class="${r.flag || ""}"><td>${r.year}${r.low_confidence ? "*" : ""}</td><td>${fmt(r.ndvi_jja_mean)}</td>
+        <td>${fmt(r.ndwi_jja_mean)}</td><td>${fmt(r.score, 2)}</td></tr>`).join("") +
+      `</table><p class="muted small">* low confidence: too few clear summer dates.</p>`;
   } else {
-    const g = S.grid, rows = g.meta.years.map(y => ({ y, nd: stats(g.data[y].ndvi).mean, nm: stats(g.data[y].ndmi).mean }));
-    $("yearsInfo").innerHTML = g.meta.synthetic
-      ? `<b style="color:var(--fop-model)">Synthetic demo data for this preview.</b>`
-      : `Time series not available for this preview.`;
-    yearsChart.data.datasets = []; yearsChart.update();
-    $("yearsTable").innerHTML = `<table><tr><th>year</th><th>NDVI</th><th>NDMI</th></tr>` + rows.map(r =>
-      `<tr class="${r.y === g.meta.best ? "best" : r.y === g.meta.worst ? "worst" : ""}"><td>${r.y}</td><td>${fmt(r.nd)}</td><td>${fmt(r.nm)}</td></tr>`).join("") + `</table>`;
+    $("yearsInfo").innerHTML = `Not available for this preview.`;
+    yearsChart.data.datasets = []; yearsChart.update(); $("yearsTable").innerHTML = "";
   }
 }
 
 // ------------------------------------------------------------------ compare tab
-const cmpChart = new Chart($("cmpChart"), { type: "scatter", data: { datasets: [] },
-  options: { animation: false, maintainAspectRatio: false, plugins: { legend: { display: false } },
-    scales: { x: { title: { display: true, text: "sensor (daily mean)", color: "#57655c" }, ticks: { color: "#57655c" } },
-              y: { title: { display: true, text: "S2", color: "#57655c" }, ticks: { color: "#57655c" } } } } });
-async function renderCompare() {
-  let c = null;
-  try { c = await getJSON(API + "/api/compare"); } catch { try { c = await getJSON("./data/devinska/compare/compare.json"); } catch {} }
-  if (!c) {
-    $("cmpInfo").innerHTML = `No sensor-vs-satellite comparison available for this preview yet.`;
-    return;
-  }
-  $("cmpInfo").innerHTML = `Source: <b>${esc(c.source)}</b> · ${esc(c.period.join(" → "))} · ±${c.tolerance_days} d<br>` + c.caveats.map(x => "• " + esc(x)).join("<br>");
-  const vars = [...new Set(c.pairs.map(p => p.variable))];
-  $("cmpVar").innerHTML = vars.map(v => `<option>${esc(v)}</option>`).join("");
-  const draw = () => {
-    const v = $("cmpVar").value, ix = $("cmpIdx").value;
-    cmpChart.data.datasets = [{ data: c.pairs.filter(p => p.variable === v && p.index === ix).map(p => ({ x: p.value, y: p.s2 })), backgroundColor: "#1f7a8c" }];
-    cmpChart.options.scales.y.title.text = "S2 " + ix.toUpperCase(); cmpChart.update();
-    $("cmpTable").innerHTML = `<table><tr><th>sensor</th><th>n</th><th>r</th><th>ρ</th></tr>` + c.stats.filter(s => s.variable === v && s.index === ix)
-      .map(s => `<tr${s.reliable ? "" : ' class="muted"'}><td>${esc(s.sensor_id)}</td><td>${s.n}</td><td>${fmt(s.pearson_r, 2)}</td><td>${fmt(s.spearman_rho, 2)}</td></tr>`).join("") +
-      `</table><p class="muted small">Grey rows: n &lt; 10, not reliable.</p>`;
-  };
-  $("cmpVar").onchange = $("cmpIdx").onchange = draw; draw();
+function renderCompare() {
+  $("cmpInfo").innerHTML = `No sensor-vs-satellite comparison available here - the 3 sensors on this
+    preview are simulated, not real field readings, so there's nothing genuine to correlate against
+    the satellite layer yet.`;
 }
+
+// ------------------------------------------------------------------ fullscreen
+const fsCard = document.querySelector(".fop-card");
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else fsCard.requestFullscreen().catch(() => {});
+}
+$("fsToggle").onclick = toggleFullscreen;
+$("fsToggleInner").onclick = toggleFullscreen;
+document.addEventListener("fullscreenchange", () => {
+  const on = document.fullscreenElement === fsCard;
+  $("fsToggle").textContent = on ? "Exit fullscreen" : "Open fullscreen ⤢";
+  setTimeout(() => map.invalidateSize(), 50);
+});
 
 // ------------------------------------------------------------------ boot
 (async () => {
-  const backend = await loadAOI();
+  loadAOI();
   drawAOI();
   S.grid = await loadGrid();
+  if (!S.grid) { banner("No Sentinel-2 grid published for this preview yet."); return; }
   const yrs = S.grid.meta.years;
   S.year = S.grid.meta.best ?? yrs.at(-1);
   $("yearSel").innerHTML = yrs.map(y => `<option ${y === S.year ? "selected" : ""}>${y}</option>`).join("");
   $("yearSel").onchange = e => { S.year = +e.target.value; recolorGrid(); };
   $("idxSel").onchange = e => { S.index = e.target.value; recolorGrid(); };
   $("gridOn").onchange = e => e.target.checked ? S.gridLayer.addTo(map) : S.gridLayer.remove();
+  $("weekYearSel").innerHTML = yrs.map(y => `<option>${y}</option>`).join("");
+  const yearOpts = (sel) => yrs.map(y => `<option ${y === sel ? "selected" : ""}>${y}</option>`).join("");
+  $("cmpYearA").innerHTML = yearOpts(yrs.at(-2) ?? yrs[0]);
+  $("cmpYearB").innerHTML = yearOpts(yrs.at(-1));
   buildGridLayer(); recolorGrid();
-  const msgs = [];
-  if (S.grid.meta.synthetic) msgs.push("S2 layer is SYNTHETIC demo data for this preview.");
-  if (!backend) msgs.push("No backend behind this static page – sensors below are SIMULATED in the browser.");
-  banner(msgs.map(esc).join(" &nbsp;|&nbsp; "));
-  if (backend) { try { await startLive(); } catch (e) { setStatus("off", "OFFLINE"); logLine("live start failed: " + e); } }
-  else startDemo();
+  startDemo();
   renderYears(); renderCompare();
+  S.weeklyGrid = await loadWeeklyGrid();
+  renderWeek();
 })();
 })();
 </script>

@@ -14,5 +14,5 @@
   },
   "live_sensor_feed": true,
   "sensor_location": null,
-  "live_dashboard_enabled": false
+  "live_dashboard_enabled": true
 }
