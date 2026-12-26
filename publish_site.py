@@ -165,7 +165,7 @@ def publish_client_site(slug: str) -> None:
         },
         "live_sensor_feed": client.get("live_sensor_feed", False),
         "sensor_location": client.get("sensor_location"),
-        "sector_explorer_enabled": client.get("sector_explorer_enabled", True),
+        "live_dashboard_enabled": client.get("live_dashboard_enabled", False),
     }
     with open(data / "client_meta.json", "w") as f:
         json.dump(meta, f, indent=2)
@@ -274,6 +274,21 @@ def publish_client_site(slug: str) -> None:
             with open(data / "monthly_imagery.json", "w") as f:
                 json.dump(imagery, f, allow_nan=False)
             print(f"    wrote: data/monthly_imagery.json ({(data / 'monthly_imagery.json').stat().st_size / 1024:.0f} KB)")
+
+    # 8. Live Dashboard grid data (build_live_explorer_grid.py's output,
+    #    already published once to docs/sensors/data/<slug>/s2/ for the
+    #    standalone docs/sensors/live-dashboard-<slug>.html preview) - copy
+    #    the same files into this client's own tree so
+    #    docs/_template/live_dashboard.html can fetch them too. Optional:
+    #    a client with no real grid yet just gets live_dashboard.html's own
+    #    synthetic-demo fallback, same as the standalone preview's.
+    live_src = Path("docs") / "sensors" / "data" / slug / "s2"
+    live_dest = data / "live_dashboard" / "s2"
+    copied_live = [name for name in ("grid.json", "yearly_stats.json", "weekly_grid.json") if _copy(live_src, name, live_dest)]
+    if copied_live:
+        print(f"  live dashboard grid data: copied {', '.join(copied_live)}")
+    else:
+        print("  live dashboard grid data: none yet (run build_live_explorer_grid.py to add real Sentinel-2 data)")
 
     print(f"  done -> {out}/index.html\n")
 

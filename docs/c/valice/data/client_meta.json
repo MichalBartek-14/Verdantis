@@ -14,5 +14,5 @@
   },
   "live_sensor_feed": false,
   "sensor_location": null,
-  "sector_explorer_enabled": false
+  "live_dashboard_enabled": true
 }

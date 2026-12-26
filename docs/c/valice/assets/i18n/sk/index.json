@@ -6,7 +6,7 @@
     "title_html": "Vlhkosť a vegetácia<br>pod dohľadom z <span>orbitu</span>.",
     "tagline": "Verdantis premieňa voľne dostupné satelitné snímky Copernicus Sentinel-2 na pohľad na parcelu: vitalitu vegetácie (NDVI), vlhkosť korún/pôdy (NDWI &amp; NDMI) a štrukturálne zmeny - postavené ako pilotný projekt, opakovane použiteľný pre akékoľvek územie.",
     "cta_primary": "Zobraziť historický prehľad",
-    "cta_ghost": "Otvoriť prieskumník sektorov",
+    "cta_ghost": "Otvoriť živú nástenku",
     "plot_tag_prefix": "Aktívna pilotná parcela:",
     "plot_tag_suffix": "5-ročný záznam Sentinel-2",
     "photo_alt": "Pravdivo farebný satelitný pohľad na parcelu",
@@ -36,9 +36,9 @@
       "cta": "Preskúmať výstup &rarr;"
     },
     "explorer": {
-      "title": "Prieskumník sektorov",
-      "desc": "Interaktívna mapa - parcela rozdelená na sektory 5&times;5 pixelov, prepínanie NDWI/NDMI, kliknutím na sektor zobrazíte jeho vlastnú históriu vlhkosti voči teplote.",
-      "cta": "Otvoriť interaktívnu mapu &rarr;"
+      "title": "Živá nástenka",
+      "desc": "Nakreslite si vlastnú plochu v rámci parcely a získajte skutočné štatistiky NDVI/NDWI presne pre ňu, vrátane týždenného vývoja v rámci roka.",
+      "cta": "Otvoriť živú nástenku &rarr;"
     },
     "monitoring": {
       "title": "Monitoring &amp; upozornenia",

@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title data-i18n="title">Live Dashboard - Verdantis</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/img/brand/logo-small.png">
+<link rel="apple-touch-icon" href="assets/img/brand/logo-small.png">
+<link rel="stylesheet" href="assets/style.css">
+<!-- Leaflet + Leaflet.draw + Chart.js - same CDN tags/SRI hashes as
+     docs/sensors/live-dashboard-<slug>.html's standalone version of this
+     same dashboard (see that file for why these three, specifically). -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css"
+  integrity="sha384-NZLkVuBRMEeB4VeZz27WwTRvlhec30biQ8Xx7zG7JJnkvEKRg5qi6BNbEXo9ydwv" crossorigin="anonymous">
+<script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"
+  integrity="sha384-JP5UPxIO2Tm2o79Fb0tGYMa44jkWar53aBoCbd8ah0+LcCDoohTIYr+zIXyfGIJN" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/chart.js@4.4.1/dist/chart.umd.js"
+  integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin="anonymous"></script>
+<style>
+  .fop-card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .fop-app {
+    --fop-sim: var(--text-muted); --fop-good: var(--green); --fop-bad: #b0442f;
+    --fop-sidebar: 400px; --fop-btn-pad: 4px 8px; --fop-btn-font: 12px; --fop-nav-pad: 10px 4px;
+    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text);
+  }
+  .fop-app header { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--bg-alt); }
+  .fop-app header h2 { font-size: 15px; margin: 0; font-weight: 700; letter-spacing: .2px; }
+  .fop-app header .aoi { color: var(--text-muted); }
+  .fop-app .pill { font: 700 11px ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 3px 9px; border-radius: 10px; border: 1px solid currentColor; }
+  .fop-app .pill.live { color: var(--fop-good); } .fop-app .pill.demo { color: var(--amber); } .fop-app .pill.off { color: var(--fop-bad); }
+  .fop-app header .sp { flex: 1; }
+  .fop-app #ldClock { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--text-muted); }
+  .fop-app #ldBanner { display: none; padding: 7px 16px; background: #fbf1de; color: #8a5a12; font-weight: 600; border-bottom: 1px solid #e9cf9a; font-size: 12.5px; }
+  .fop-app main { display: grid; grid-template-columns: minmax(0, 1fr) var(--fop-sidebar); height: 640px; transition: grid-template-columns .15s ease; }
+  .fop-app #ldMap { height: 100%; }
+  .fop-app aside { border-left: 1px solid var(--border); background: var(--card-bg); display: flex; flex-direction: column; min-height: 0; }
+  .fop-app nav { display: flex; border-bottom: 1px solid var(--border); }
+  .fop-app nav button { flex: 1; background: none; border: 0; color: var(--text-muted); padding: var(--fop-nav-pad); cursor: pointer; font: 700 var(--fop-btn-font) system-ui; border-bottom: 2px solid transparent; min-height: 44px; }
+  .fop-app nav button.on { color: var(--text); border-bottom-color: var(--teal); }
+  .fop-app .tab { display: none; overflow: auto; padding: 14px; flex: 1; min-height: 0; }
+  .fop-app .tab.on { display: block; }
+  .fop-app h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--text-muted); margin: 16px 0 6px; }
+  .fop-app h3:first-child { margin-top: 0; }
+  .fop-app .card { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; }
+  .fop-app .card:hover { border-color: var(--teal); }
+  .fop-app .card .t { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+  .fop-app .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .fop-app .kv { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; margin-top: 4px; color: var(--text-muted); }
+  .fop-app .kv b { color: var(--text); font-weight: 600; }
+  .fop-app table { width: 100%; border-collapse: collapse; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; }
+  .fop-app th, .fop-app td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--border); }
+  .fop-app th:first-child, .fop-app td:first-child { text-align: left; }
+  .fop-app th { color: var(--text-muted); font-weight: 600; }
+  .fop-app tr.best td { color: var(--fop-good); } .fop-app tr.worst td { color: var(--fop-bad); }
+  .fop-app .muted { color: var(--text-muted); } .fop-app .small { font-size: 11.5px; }
+  .fop-app .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .fop-app select, .fop-app button.b {
+    background: var(--card-bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+    padding: var(--fop-btn-pad); font: var(--fop-btn-font) system-ui; min-height: 36px;
+  }
+  .fop-app button.b { cursor: pointer; } .fop-app button.b:hover { border-color: var(--teal); }
+  .fop-app #ldLog { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px; color: var(--text-muted); max-height: 140px; overflow: auto; white-space: pre; }
+  .fop-app code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--bg-alt); padding: 1px 4px; border-radius: 3px; font-size: 11.5px; }
+  .fop-app .chartbox { position: relative; height: 200px; margin: 8px 0; }
+  .fop-app .legend { position: absolute; bottom: 18px; left: 10px; z-index: 500; background: rgba(255,255,255,.92); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--text); }
+  .fop-app .legend .bar { width: 170px; height: 8px; border-radius: 2px; margin: 3px 0; }
+  .fop-app .mapctl { background: rgba(255,255,255,.92); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; color: var(--text); }
+  .fop-app .leaflet-popup-content { font-size: 12px; } .fop-app .leaflet-popup-content table { color: #222; }
+  @media (max-width: 900px) {
+    .fop-app main { grid-template-columns: 1fr; grid-template-rows: 360px 460px; height: 820px; }
+    .fop-app aside { border-left: 0; border-top: 1px solid var(--border); }
+  }
+
+  /* --- Fullscreen: bigger hit targets, wider sidebar - the embedded size
+     is deliberately compact to sit inline on the page; fullscreen is the
+     "I actually want to work in this" mode, so standard touch-target
+     sizing (WCAG 2.5.5: >=44px) and a noticeably wider side panel apply. */
+  .fop-app #ldFsToggle { background: none; border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text-muted); cursor: pointer; font-size: 17px; line-height: 1; padding: 6px 10px; min-height: 44px; min-width: 44px; }
+  .fop-app #ldFsToggle:hover { border-color: var(--teal); color: var(--text); }
+  .fop-card:fullscreen { display: flex; align-items: center; background: var(--bg); }
+  .fop-card:fullscreen .fop-app {
+    width: 100%; height: 100%; display: flex; flex-direction: column;
+    --fop-sidebar: clamp(440px, 34vw, 640px); --fop-btn-pad: 9px 16px; --fop-btn-font: 15px; --fop-nav-pad: 16px 8px;
+  }
+  .fop-card:fullscreen .fop-app main { flex: 1; height: auto; }
+  .fop-card:fullscreen .fop-app h2 { font-size: 19px; }
+  .fop-card:fullscreen .fop-app table { font-size: 14px; }
+  .fop-card:fullscreen .fop-app th, .fop-card:fullscreen .fop-app td { padding: 8px 10px; }
+  .fop-card:fullscreen .fop-app .chartbox { height: 260px; }
+  .fop-card:fullscreen .fop-app .small { font-size: 13px; }
+</style>
+</head>
+<body data-page="live_dashboard">
+<script src="assets/client.js"></script>
+
+<header class="site-header">
+  <div class="brand-group">
+    <a class="brand" href="../../index.html"><span class="mark"></span> Verdantis</a>
+    <span class="client-badge" data-client-display-name data-i18n="badge.default">Pilot</span>
+  </div>
+  <nav class="site-nav">
+    <a href="index.html" data-i18n="nav.overview">Overview</a>
+    <a href="historical.html" data-i18n="nav.historical">Historical Pilot</a>
+    <a href="live_dashboard.html" aria-current="page" data-feature="sector-explorer" data-i18n="nav.explorer">Sector Explorer</a>
+    <a href="monitoring.html" data-i18n="nav.monitoring">Monitoring &amp; Alerts</a>
+    <a href="../../briefing/index.html" class="nav-briefing" data-briefing-link data-i18n="nav.briefing">Satellite Briefing</a>
+  </nav>
+</header>
+
+<div class="page-hero">
+  <span class="eyebrow">build_live_explorer_grid.py</span>
+  <h1 data-i18n="hero.h1">Live operational dashboard</h1>
+  <p data-i18n="hero.intro">Draw any rectangle or polygon inside the plot's bounding box to get real
+    per-pixel NDVI/NDWI statistics for exactly the area you draw, instead of only the plot's fixed
+    shape - then explore how that area moved week by week within any one year.</p>
+</div>
+
+<div class="app">
+  <div class="fop-card">
+    <div class="fop-app">
+      <header>
+        <h2 data-client-display-name>Live Dashboard</h2>
+        <span class="aoi" id="ldAoiName">&ndash;</span>
+        <span class="sp"></span>
+        <span class="pill demo" id="ldStatus">DEMO</span>
+        <span id="ldClock"></span>
+        <button id="ldFsToggle" type="button" title="Fullscreen">&#x26F6;</button>
+      </header>
+      <div id="ldBanner"></div>
+      <main id="ldMain">
+        <div id="ldMap"></div>
+        <aside>
+          <nav>
+            <button data-tab="sensors" class="on" data-i18n="tabs.sensors">Sensors</button>
+            <button data-tab="area" data-i18n="tabs.area">Area stats</button>
+            <button data-tab="years" data-i18n="tabs.years">Years</button>
+            <button data-tab="compare" data-i18n="tabs.compare">Sensor &harr; S2</button>
+          </nav>
+
+          <section class="tab on" id="ldTabSensors">
+            <h3><span data-i18n="tabs.sensors">Sensors</span> <span class="muted small" id="ldSensorCount"></span></h3>
+            <div id="ldSensorList"></div>
+            <h3>Selected sensor</h3>
+            <div class="row"><span id="ldSelSensor" class="muted">click a sensor</span><select id="ldSelVar"></select></div>
+            <div class="chartbox"><canvas id="ldTsChart"></canvas></div>
+            <h3>Log</h3>
+            <div id="ldLog"></div>
+          </section>
+
+          <section class="tab" id="ldTabArea">
+            <h3 data-i18n="tabs.area">Drawn area</h3>
+            <p class="muted small" id="ldAreaHint" data-i18n="area.hint">Draw a polygon or rectangle on the map (tools top-left).</p>
+            <div id="ldAreaInfo"></div>
+            <div class="chartbox"><canvas id="ldAreaChart"></canvas></div>
+            <div id="ldAreaTable"></div>
+            <div class="row" style="margin-top:8px"><button class="b" id="ldDlArea">Download CSV</button></div>
+
+            <h3 data-i18n="area.within_year_title">Within-year dynamics</h3>
+            <p class="muted small" data-i18n="area.within_year_hint">Pick a year to see that drawn area's week-by-week NDVI/NDWI for the whole year.</p>
+            <div class="row"><span class="small" data-i18n="area.within_year_select_label">Year:</span><select id="ldWeekYearSel"></select></div>
+            <div class="chartbox"><canvas id="ldWeekChart"></canvas></div>
+          </section>
+
+          <section class="tab" id="ldTabYears">
+            <h3 data-i18n="years.title">Best / worst years (whole AOI)</h3>
+            <div id="ldYearsInfo" class="small muted"></div>
+            <div class="chartbox" style="height:230px"><canvas id="ldYearsChart"></canvas></div>
+            <div id="ldYearsTable"></div>
+          </section>
+
+          <section class="tab" id="ldTabCompare">
+            <h3 data-i18n="compare.title">Sensor vs satellite</h3>
+            <div id="ldCmpInfo" class="small muted"></div>
+          </section>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <footer class="notes" data-i18n-html="footer_html">
+    The map, draw tool, tabs, and chart wiring are all genuinely functional, and the Sentinel-2
+    NDVI/NDWI grid and year ranking are real satellite statistics for this plot's own bounding box,
+    not synthetic placeholders. The simulated sensors shown here are simulated in your browser,
+    because there's no backend for this static site to poll.
+  </footer>
+</div>
+
+<footer class="site-footer" data-i18n-html="footer.html">
+  Verdantis pilot &middot; data refreshed locally and republished by hand, not a live backend &middot;
+  <a href="https://github.com/MichalBartek-14/Verdantis" target="_blank" rel="noopener">source on GitHub</a>
+</footer>
+
+<script>
+window.VerdantisReady.then(function (ready) {
+"use strict";
+var meta = ready.meta;
+
+var $ = function (id) { return document.getElementById(id); };
+var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+var fmt = function (v, d) { d = d == null ? 3 : d; return (v == null || !isFinite(v)) ? "–" : Number(v).toFixed(d); };
+var getJSON = function (url) { return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
+
+var S = { sensors: new Map(), selected: null, grid: null, weeklyGrid: null, gridLayer: null,
+          year: null, index: "ndvi", drawn: null, areaRows: [], buffers: new Map() };
+
+setInterval(function () { $("ldClock").textContent = new Date().toISOString().slice(0, 19).replace("T", " ") + "Z"; }, 1000);
+document.querySelectorAll("#ldMain nav button").forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll("#ldMain nav button").forEach(function (x) { x.classList.toggle("on", x === b); });
+    document.querySelectorAll("#ldMain .tab").forEach(function (t) { t.classList.toggle("on", t.id === "ldTab" + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); });
+  };
+});
+function logLine(s) {
+  var el = $("ldLog");
+  el.textContent = new Date().toISOString().slice(11, 19) + "  " + s + "\n" + el.textContent.split("\n").slice(0, 60).join("\n");
+}
+function banner(msg) {
+  var b = $("ldBanner");
+  if (!msg) { b.style.display = "none"; return; }
+  b.innerHTML = msg; b.style.display = "block";
+}
+
+// ------------------------------------------------------------------ map
+var map = L.map("ldMap", { preferCanvas: true, zoomControl: true });
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+map.createPane("ldGridPane").style.zIndex = 350;
+var gridRenderer = L.canvas({ padding: 0.2, pane: "ldGridPane" });
+var sensorLayer = L.layerGroup().addTo(map);
+var drawnItems = new L.FeatureGroup().addTo(map);
+
+map.addControl(new L.Control.Draw({
+  edit: { featureGroup: drawnItems, remove: true },
+  draw: { polyline: false, circle: false, circlemarker: false, marker: false,
+          polygon: { allowIntersection: false, shapeOptions: { color: "#2c7a3c", weight: 2, fillOpacity: 0.08 } },
+          rectangle: { shapeOptions: { color: "#2c7a3c", weight: 2, fillOpacity: 0.08 } } }
+}));
+map.on(L.Draw.Event.CREATED, function (e) { drawnItems.addLayer(e.layer); selectShape(e.layer); e.layer.on("click", function () { selectShape(e.layer); }); });
+map.on(L.Draw.Event.EDITED, function (e) { e.layers.eachLayer(function (l) { selectShape(l); }); });
+map.on(L.Draw.Event.DELETED, function () { S.drawn = null; renderArea(); renderWeek(); });
+
+var LayerCtl = L.Control.extend({
+  onAdd: function () {
+    var d = L.DomUtil.create("div", "mapctl");
+    d.innerHTML = '<div class="row"><b>S2</b><select id="ldYearSel"></select>' +
+      '<select id="ldIdxSel"><option value="ndvi">NDVI</option><option value="ndwi">NDWI</option></select>' +
+      '<label class="small"><input type="checkbox" id="ldGridOn" checked> show</label></div>';
+    L.DomEvent.disableClickPropagation(d);
+    return d;
+  }
+});
+map.addControl(new LayerCtl({ position: "topright" }));
+var legend = L.DomUtil.create("div", "legend", $("ldMap"));
+
+var RAMPS = {
+  ndvi: { min: 0.0, max: 0.9, stops: ["#8c5a2b", "#d9b65b", "#f3ef8a", "#8fcf5b", "#2f8f3a", "#0d4d1f"] },
+  ndwi: { min: -0.3, max: 0.5, stops: ["#8c5a2b", "#d9b65b", "#e8eecf", "#7cc3d6", "#2a77b8", "#0b3b78"] },
+};
+function hex2rgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+function colorFor(v, idx) {
+  if (v == null) return null;
+  var r = RAMPS[idx], t = Math.min(1, Math.max(0, (v - r.min) / (r.max - r.min))) * (r.stops.length - 1);
+  var i = Math.min(Math.floor(t), r.stops.length - 2), f = t - i;
+  var a = hex2rgb(r.stops[i]), b = hex2rgb(r.stops[i + 1]);
+  return "rgb(" + a.map(function (x, k) { return Math.round(x + (b[k] - x) * f); }).join(",") + ")";
+}
+function drawLegend() {
+  var r = RAMPS[S.index];
+  legend.innerHTML = "<b>" + S.index.toUpperCase() + "</b> " + (S.year || "") + " (JJA median)" +
+    '<div class="bar" style="background:linear-gradient(90deg,' + r.stops.join(",") + ')"></div>' +
+    '<div class="row" style="justify-content:space-between"><span>' + r.min + "</span><span>" + r.max + "</span></div>";
+}
+
+// ------------------------------------------------------------------ AOI (from this client's own plot_bounds)
+var aoi = (function () {
+  var b = meta.plot_bounds || { west: 0, south: 0, east: 0.01, north: 0.01 };
+  var bbox = [b.west, b.south, b.east, b.north];
+  var center = [(b.south + b.north) / 2, (b.west + b.east) / 2];
+  var sizeKm = (b.east - b.west) * 111.320 * Math.cos(center[0] * Math.PI / 180);
+  return { name: meta.display_name || "This plot", center: center, size_km: +sizeKm.toFixed(2), bbox: bbox };
+})();
+function drawAOI() {
+  var b = aoi.bbox;
+  L.rectangle([[b[1], b[0]], [b[3], b[2]]], { color: "#2c7a3c", weight: 2, fill: false, dashArray: "6 4", interactive: false }).addTo(map);
+  map.fitBounds([[b[1], b[0]], [b[3], b[2]]], { padding: [20, 20] });
+  $("ldAoiName").textContent = aoi.name + " · " + aoi.size_km + "×" + aoi.size_km + " km";
+}
+
+// ------------------------------------------------------------------ sensors (3 fixed, simulated - no real
+// field-sensor deployment at this plot yet; see docs/sensors/live-dashboard-<slug>.html's standalone twin)
+function upsertObs(o) {
+  var s = S.sensors.get(o.sensor_id);
+  if (!s) {
+    s = { id: o.sensor_id, name: o.name, lat: o.lat, lon: o.lon, values: {} };
+    S.sensors.set(o.sensor_id, s);
+    s.marker = L.circleMarker([o.lat, o.lon], { radius: 7, weight: 2, color: "#fff", fillColor: "#57655c",
+      fillOpacity: 0.95, dashArray: "2 2" }).addTo(sensorLayer);
+    s.marker.on("click", function () { selectSensor(s.id); });
+  }
+  s.values[o.variable] = { value: o.value, unit: o.unit, ts: o.ts };
+  s.marker.bindPopup(sensorPopup(s));
+  var key = o.sensor_id + "|" + o.variable, buf = S.buffers.get(key) || [];
+  buf.push({ ts: o.ts, value: o.value }); if (buf.length > 2000) buf.shift(); S.buffers.set(key, buf);
+  if (S.selected === o.sensor_id && $("ldSelVar").value === o.variable) appendTsPoint(o);
+}
+function sensorPopup(s) {
+  var rows = Object.entries(s.values).map(function (kv) { return "<tr><td>" + esc(kv[0]) + "</td><td>" + fmt(kv[1].value, 3) + " " + esc(kv[1].unit) + "</td></tr>"; }).join("");
+  return "<b>" + esc(s.name) + "</b><br><span style=\"color:#666\">simulated</span><table>" + rows + "</table>";
+}
+var renderQueued = false;
+function renderSensorList() {
+  if (renderQueued) return; renderQueued = true;
+  requestAnimationFrame(function () {
+    renderQueued = false;
+    var list = Array.from(S.sensors.values()).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    $("ldSensorCount").textContent = "(" + list.length + ")";
+    $("ldSensorList").innerHTML = list.map(function (s) {
+      var vals = Object.entries(s.values).slice(0, 4).map(function (kv) { return "<span>" + esc(kv[0]) + "</span><b>" + fmt(kv[1].value, 3) + " " + esc(kv[1].unit) + "</b>"; }).join("");
+      var last = Object.values(s.values).map(function (v) { return v.ts; }).sort().pop();
+      return '<div class="card" data-id="' + esc(s.id) + '"><div class="t"><i class="dot" style="background:#57655c"></i>' + esc(s.name) + "</div>" +
+        '<div class="kv">' + vals + "<span>updated</span><b>" + esc((last || "").slice(0, 19).replace("T", " ")) + "</b></div></div>";
+    }).join("") || '<p class="muted">No sensors yet.</p>';
+    $("ldSensorList").querySelectorAll(".card").forEach(function (c) { c.onclick = function () { selectSensor(c.dataset.id); }; });
+  });
+}
+var tsChart = new Chart($("ldTsChart"), {
+  type: "line", data: { datasets: [{ data: [], borderColor: "#2c7a3c", pointRadius: 0, borderWidth: 1.5 }] },
+  options: { animation: false, maintainAspectRatio: false, plugins: { legend: { display: false } },
+    parsing: false, scales: { x: { type: "linear", ticks: { color: "#57655c", callback: function (v) { return new Date(v).toISOString().slice(11, 16); } } },
+                               y: { ticks: { color: "#57655c" } } } }
+});
+function selectSensor(id) {
+  var s = S.sensors.get(id); if (!s) return;
+  S.selected = id;
+  map.panTo([s.lat, s.lon]); s.marker.openPopup();
+  $("ldSelSensor").textContent = s.name;
+  var vars = Object.keys(s.values);
+  $("ldSelVar").innerHTML = vars.map(function (v) { return "<option>" + esc(v) + "</option>"; }).join("");
+  $("ldSelVar").onchange = loadSeries;
+  loadSeries();
+}
+function loadSeries() {
+  var id = S.selected, v = $("ldSelVar").value; if (!id || !v) return;
+  var pts = S.buffers.get(id + "|" + v) || [];
+  tsChart.data.datasets[0].data = pts.map(function (p) { return { x: Date.parse(p.ts), y: p.value }; });
+  tsChart.update();
+}
+function appendTsPoint(o) { tsChart.data.datasets[0].data.push({ x: Date.parse(o.ts), y: o.value }); tsChart.update("none"); }
+
+function startDemo() {
+  var b = aoi.bbox;
+  var probes = [
+    { id: "demo:sensor01", lat: b[1] + 0.22 * (b[3] - b[1]), lon: b[0] + 0.20 * (b[2] - b[0]), base: 0.26 },
+    { id: "demo:sensor02", lat: b[1] + 0.55 * (b[3] - b[1]), lon: b[0] + 0.62 * (b[2] - b[0]), base: 0.31 },
+    { id: "demo:sensor03", lat: b[1] + 0.80 * (b[3] - b[1]), lon: b[0] + 0.40 * (b[2] - b[0]), base: 0.24 },
+  ];
+  var seed = 7, rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  function tick() {
+    var now = new Date(), h = now.getUTCHours() + now.getUTCMinutes() / 60;
+    probes.forEach(function (p, i) {
+      var common = { sensor_id: p.id, name: "SIMULATED sensor" + (i + 1), lat: p.lat, lon: p.lon, ts: now.toISOString() };
+      upsertObs(Object.assign({}, common, { variable: "soil_moisture_10cm", unit: "m³/m³", value: p.base - 0.02 * Math.sin((h - 6) / 24 * 2 * Math.PI) + (rnd() - 0.5) * 0.008 }));
+      upsertObs(Object.assign({}, common, { variable: "soil_temp_10cm", unit: "°C", value: 9 + 6 * Math.sin((h - 9) / 24 * 2 * Math.PI) + (rnd() - 0.5) * 0.4 }));
+    });
+    renderSensorList(); logLine("demo tick (simulated)");
+  }
+  tick(); setInterval(tick, 5000);
+}
+
+// ------------------------------------------------------------------ S2 grid
+function syntheticGrid() {
+  var b = aoi.bbox, n = 60;
+  var seed = 11, rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  var parcels = Array.from({ length: 40 }, function () { return { x: b[0] + rnd() * (b[2] - b[0]), y: b[1] + rnd() * (b[3] - b[1]), crop: rnd() }; });
+  var years = Array.from({ length: 6 }, function (_, i) { return 2021 + i; });
+  var yEff = {}; years.forEach(function (y) { yEff[y] = (rnd() - 0.5) * 0.16; });
+  var lon = [], lat = [], pid = [];
+  for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) {
+    var la = b[3] - (j + 0.5) * (b[3] - b[1]) / n, lo = b[0] + (i + 0.5) * (b[2] - b[0]) / n;
+    lon.push(lo); lat.push(la);
+    var best = 0, bd = 1e9;
+    parcels.forEach(function (p, k) { var d = Math.pow(p.x - lo, 2) * 0.36 + Math.pow(p.y - la, 2); if (d < bd) { bd = d; best = k; } });
+    pid.push(best);
+  }
+  var data = {};
+  years.forEach(function (y) {
+    var ndvi = pid.map(function (k) { var c = parcels[k].crop; return +Math.min(0.92, 0.35 + 0.5 * c + yEff[y] * (1.2 - c) + (rnd() - 0.5) * 0.06).toFixed(3); });
+    data[y] = { ndvi: ndvi, ndwi: ndvi.map(function (v) { return +(v * 0.6 - 0.15 + (rnd() - 0.5) * 0.05).toFixed(3); }) };
+  });
+  var score = years.map(function (y) { return [y, data[y].ndvi.reduce(function (a, b2) { return a + b2; }, 0)]; }).sort(function (a, b2) { return b2[1] - a[1]; });
+  return { meta: { synthetic: true, cell_m: Math.round((b[2] - b[0]) * 111320 * Math.cos(center_rad()) / n), nx: n, ny: n, years: years,
+                   best: score[0][0], worst: score[score.length - 1][0] }, lon: lon, lat: lat, data: data };
+  function center_rad() { return aoi.center[0] * Math.PI / 180; }
+}
+function loadGrid() { return getJSON("data/live_dashboard/s2/grid.json").catch(function () { return syntheticGrid(); }); }
+function buildGridLayer() {
+  var g = S.grid, lat0 = aoi.center[0];
+  var dLat = g.meta.cell_m / 2 / 110574, dLon = g.meta.cell_m / 2 / (111320 * Math.cos(lat0 * Math.PI / 180));
+  S.gridLayer = L.layerGroup();
+  S.cells = g.lon.map(function (lo, k) {
+    return L.rectangle([[g.lat[k] - dLat, lo - dLon], [g.lat[k] + dLat, lo + dLon]],
+      { renderer: gridRenderer, stroke: false, fillOpacity: 0.55, interactive: false }).addTo(S.gridLayer);
+  });
+  S.gridLayer.addTo(map);
+}
+function recolorGrid() {
+  var vals = (S.grid.data[S.year] || {})[S.index] || [];
+  S.cells.forEach(function (c, k) { var col = colorFor(vals[k], S.index); c.setStyle(col ? { fillColor: col, fillOpacity: 0.55 } : { fillOpacity: 0 }); });
+  drawLegend();
+}
+map.on("click", function (e) {
+  if (!S.grid || S.drawingActive) return;
+  var g = S.grid, best = -1, bd = 1e9;
+  for (var k = 0; k < g.lon.length; k++) { var d = Math.pow(g.lon[k] - e.latlng.lng, 2) * 0.36 + Math.pow(g.lat[k] - e.latlng.lat, 2); if (d < bd) { bd = d; best = k; } }
+  if (best < 0 || bd > 1e-6) return;
+  var rows = g.meta.years.map(function (y) { return "<tr><td>" + y + "</td><td>" + fmt(g.data[y].ndvi[best]) + "</td><td>" + fmt(g.data[y].ndwi[best]) + "</td></tr>"; }).join("");
+  L.popup().setLatLng(e.latlng).setContent("<b>S2 cell " + g.meta.cell_m + " m</b><table><tr><th>year</th><th>NDVI</th><th>NDWI</th></tr>" + rows + "</table>").openOn(map);
+});
+map.on("draw:drawstart", function () { S.drawingActive = true; });
+map.on("draw:drawstop", function () { setTimeout(function () { S.drawingActive = false; }, 50); });
+
+// ------------------------------------------------------------------ area stats (brief: mean + residual only)
+function pointInPoly(x, y, ring) {
+  var inside = false;
+  for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function meanOf(arr) {
+  var v = arr.filter(function (x) { return x != null && isFinite(x); });
+  return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null;
+}
+function selectShape(layer) {
+  S.drawn = layer;
+  drawnItems.eachLayer(function (l) { if (l.setStyle) l.setStyle({ color: l === layer ? "#2c7a3c" : "#bbbbbb", weight: l === layer ? 3 : 1.5 }); });
+  renderArea(); renderWeek();
+  document.querySelector('nav button[data-tab="area"]').click();
+}
+function drawnRing() { return S.drawn ? S.drawn.getLatLngs()[0].map(function (p) { return [p.lng, p.lat]; }) : null; }
+function indicesInRing(lonArr, latArr, ring) {
+  var xs = ring.map(function (r) { return r[0]; }), ys = ring.map(function (r) { return r[1]; });
+  var bx0 = Math.min.apply(null, xs), bx1 = Math.max.apply(null, xs), by0 = Math.min.apply(null, ys), by1 = Math.max.apply(null, ys);
+  var idx = [];
+  for (var k = 0; k < lonArr.length; k++) {
+    var x = lonArr[k], y = latArr[k];
+    if (x >= bx0 && x <= bx1 && y >= by0 && y <= by1 && pointInPoly(x, y, ring)) idx.push(k);
+  }
+  return idx;
+}
+var areaChart = new Chart($("ldAreaChart"), { type: "bar", data: { labels: [], datasets: [] },
+  options: { animation: false, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#57655c" } } },
+    scales: { x: { ticks: { color: "#57655c" } }, y: { ticks: { color: "#57655c" } } } } });
+function renderArea() {
+  if (!S.drawn || !S.grid) {
+    $("ldAreaInfo").innerHTML = ""; $("ldAreaTable").innerHTML = ""; areaChart.data.labels = []; areaChart.data.datasets = []; areaChart.update(); S.areaRows = []; return;
+  }
+  var ring = drawnRing(), g = S.grid, idx = indicesInRing(g.lon, g.lat, ring);
+  var areaHa = (L.GeometryUtil && L.GeometryUtil.geodesicArea ? L.GeometryUtil.geodesicArea(S.drawn.getLatLngs()[0]) : idx.length * g.meta.cell_m * g.meta.cell_m) / 1e4;
+  if (!idx.length) { $("ldAreaInfo").innerHTML = '<p class="muted">No S2 cells inside the drawn area.</p>'; return; }
+  var rows = g.meta.years.map(function (y) {
+    var ndviMean = meanOf(idx.map(function (k) { return g.data[y].ndvi[k]; }));
+    var ndwiMean = meanOf(idx.map(function (k) { return g.data[y].ndwi[k]; }));
+    var aoiNdvi = meanOf(g.data[y].ndvi), aoiNdwi = meanOf(g.data[y].ndwi);
+    return { year: y, ndvi_mean: ndviMean, ndvi_residual: ndviMean == null || aoiNdvi == null ? null : ndviMean - aoiNdvi,
+              ndwi_mean: ndwiMean, ndwi_residual: ndwiMean == null || aoiNdwi == null ? null : ndwiMean - aoiNdwi };
+  });
+  var valid = rows.filter(function (r) { return r.ndvi_mean != null; });
+  var sorted = valid.slice().sort(function (a, b) { return b.ndvi_mean - a.ndvi_mean; });
+  var best = sorted.length ? sorted[0].year : null, worst = sorted.length ? sorted[sorted.length - 1].year : null;
+  S.areaRows = rows;
+  $("ldAreaInfo").innerHTML = '<div class="kv"><span>area</span><b>' + fmt(areaHa, 1) + ' ha</b><span>S2 cells</span><b>' + idx.length + ' × ' + g.meta.cell_m + ' m</b>' +
+    '<span>best year</span><b style="color:var(--fop-good)">' + best + '</b><span>worst year</span><b style="color:var(--fop-bad)">' + worst + '</b></div>';
+  $("ldAreaTable").innerHTML = '<table><tr><th>year</th><th>NDVI</th><th>Δ NDVI</th><th>NDWI</th><th>Δ NDWI</th></tr>' +
+    rows.map(function (r) { return '<tr class="' + (r.year === best ? "best" : r.year === worst ? "worst" : "") + '"><td>' + r.year + '</td><td>' + fmt(r.ndvi_mean) +
+      '</td><td>' + fmt(r.ndvi_residual) + '</td><td>' + fmt(r.ndwi_mean) + '</td><td>' + fmt(r.ndwi_residual) + '</td></tr>'; }).join("") + '</table>' +
+    '<p class="muted small">Δ = residual vs. the whole plot’s own mean that year.</p>';
+  areaChart.data.labels = rows.map(function (r) { return r.year; });
+  areaChart.data.datasets = [
+    { label: "NDVI mean", data: rows.map(function (r) { return r.ndvi_mean; }), backgroundColor: rows.map(function (r) { return r.year === best ? "#2c7a3c" : r.year === worst ? "#b0442f" : "rgba(44,122,60,0.5)"; }) },
+    { label: "NDWI mean", data: rows.map(function (r) { return r.ndwi_mean; }), backgroundColor: "#1f7a8c" }];
+  areaChart.update();
+}
+$("ldDlArea").onclick = function () {
+  if (!S.areaRows.length) return;
+  var cols = Object.keys(S.areaRows[0]);
+  var csv = [cols.join(",")].concat(S.areaRows.map(function (r) { return cols.map(function (c) { return r[c] == null ? "" : r[c]; }).join(","); })).join("\n");
+  var a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: "area_stats.csv" });
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+// ------------------------------------------------------------------ within-year (weekly) dynamics
+var weekChart = new Chart($("ldWeekChart"), {
+  type: "line", data: { datasets: [] },
+  options: { animation: false, maintainAspectRatio: false, parsing: false,
+    plugins: { legend: { labels: { color: "#57655c" } } },
+    scales: { x: { type: "linear", title: { display: true, text: "week of year", color: "#57655c" }, ticks: { color: "#57655c" } },
+              y: { title: { display: true, text: "mean over drawn area", color: "#57655c" }, ticks: { color: "#57655c" } } } }
+});
+function loadWeeklyGrid() { return getJSON("data/live_dashboard/s2/weekly_grid.json").catch(function () { return null; }); }
+function renderWeek() {
+  var wg = S.weeklyGrid, y = $("ldWeekYearSel").value;
+  if (!wg || !S.drawn || !y) { weekChart.data.datasets = []; weekChart.update(); return; }
+  var ring = drawnRing(), idx = indicesInRing(wg.lon, wg.lat, ring);
+  if (!idx.length) { weekChart.data.datasets = []; weekChart.update(); return; }
+  var weeksInYear = wg.meta.weeks.filter(function (w) { return w.slice(0, 4) === String(y); });
+  var ndviPts = [], ndwiPts = [];
+  weeksInYear.forEach(function (w) {
+    var d = new Date(w), doy = Math.round((d - new Date(d.getUTCFullYear(), 0, 0)) / 864e5);
+    var row = wg.data[w]; if (!row) return;
+    var nd = meanOf(idx.map(function (k) { return row.ndvi[k]; }));
+    var nw = meanOf(idx.map(function (k) { return row.ndwi[k]; }));
+    if (nd != null) ndviPts.push({ x: doy, y: nd });
+    if (nw != null) ndwiPts.push({ x: doy, y: nw });
+  });
+  weekChart.data.datasets = [
+    { label: "NDVI", data: ndviPts, borderColor: "#2c7a3c", borderWidth: 2, pointRadius: 2 },
+    { label: "NDWI", data: ndwiPts, borderColor: "#1f7a8c", borderWidth: 2, pointRadius: 2 },
+  ];
+  weekChart.update();
+}
+$("ldWeekYearSel").onchange = renderWeek;
+
+// ------------------------------------------------------------------ years tab
+var yearsChart = new Chart($("ldYearsChart"), { type: "line", data: { datasets: [] },
+  options: { animation: false, maintainAspectRatio: false, parsing: false,
+    plugins: { legend: { labels: { color: "#57655c", filter: function (i) { return /best|worst/.test(i.text); } } } },
+    scales: { x: { type: "linear", min: 0, max: 365, title: { display: true, text: "day of year", color: "#57655c" }, ticks: { color: "#57655c" } },
+              y: { title: { display: true, text: "AOI mean NDVI", color: "#57655c" }, ticks: { color: "#57655c" } } } } });
+function renderYears() {
+  var sum = null;
+  return (S.grid.meta.synthetic ? Promise.resolve(null) : getJSON("data/live_dashboard/s2/yearly_stats.json").catch(function () { return null; })).then(function (s) {
+    sum = s;
+    if (sum) {
+      $("ldYearsInfo").innerHTML = "Best <b style=\"color:var(--fop-good)\">" + sum.best + "</b>, worst <b style=\"color:var(--fop-bad)\">" + sum.worst + "</b>. Score: " + esc(sum.method) + ".";
+      var byYear = {};
+      sum.timeseries.forEach(function (r) {
+        if (r.ndvi_median == null) return;
+        var d = new Date(r.date), doy = Math.round((d - new Date(d.getUTCFullYear(), 0, 0)) / 864e5);
+        (byYear[r.year] = byYear[r.year] || []).push({ x: doy, y: r.ndvi_median });
+      });
+      yearsChart.data.datasets = Object.entries(byYear).map(function (ya) {
+        var y = ya[0], pts = ya[1], tag = +y === sum.best ? "best" : +y === sum.worst ? "worst" : "";
+        return { label: y + (tag ? " (" + tag + ")" : ""), data: pts, borderColor: tag === "best" ? "#2c7a3c" : tag === "worst" ? "#b0442f" : "rgba(87,101,92,.35)",
+                 borderWidth: tag ? 2.5 : 1, pointRadius: tag ? 2 : 0, order: tag ? 0 : 1 };
+      });
+      yearsChart.update();
+      $("ldYearsTable").innerHTML = '<table><tr><th>year</th><th>NDVI</th><th>NDWI</th><th>score</th></tr>' +
+        sum.years.map(function (r) { return '<tr class="' + (r.flag || "") + '"><td>' + r.year + (r.low_confidence ? "*" : "") + '</td><td>' + fmt(r.ndvi_jja_mean) +
+          '</td><td>' + fmt(r.ndwi_jja_mean) + '</td><td>' + fmt(r.score, 2) + '</td></tr>'; }).join("") +
+        '</table><p class="muted small">* low confidence: too few clear summer dates.</p>';
+    } else {
+      $("ldYearsInfo").innerHTML = S.grid.meta.synthetic ? '<b style="color:var(--amber)">Synthetic demo data for this preview.</b>' : "Not available for this preview.";
+      yearsChart.data.datasets = []; yearsChart.update(); $("ldYearsTable").innerHTML = "";
+    }
+  });
+}
+
+// ------------------------------------------------------------------ compare tab (no real sensors here yet)
+function renderCompare() {
+  $("ldCmpInfo").innerHTML = "No sensor-vs-satellite comparison available here - the sensors on this " +
+    "preview are simulated, not real field readings, so there's nothing genuine to correlate against the satellite layer yet.";
+}
+
+// ------------------------------------------------------------------ fullscreen
+var fsCard = document.querySelector(".fop-card");
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else fsCard.requestFullscreen().catch(function () {});
+}
+$("ldFsToggle").onclick = toggleFullscreen;
+document.addEventListener("fullscreenchange", function () { setTimeout(function () { map.invalidateSize(); }, 50); });
+
+// ------------------------------------------------------------------ boot
+drawAOI();
+loadGrid().then(function (g) {
+  S.grid = g;
+  var yrs = g.meta.years;
+  S.year = g.meta.best != null ? g.meta.best : yrs[yrs.length - 1];
+  $("ldYearSel").innerHTML = yrs.map(function (y) { return "<option " + (y === S.year ? "selected" : "") + ">" + y + "</option>"; }).join("");
+  $("ldYearSel").onchange = function (e) { S.year = +e.target.value; recolorGrid(); };
+  $("ldIdxSel").onchange = function (e) { S.index = e.target.value; recolorGrid(); };
+  $("ldGridOn").onchange = function (e) { if (e.target.checked) S.gridLayer.addTo(map); else S.gridLayer.remove(); };
+  $("ldWeekYearSel").innerHTML = yrs.map(function (y) { return "<option>" + y + "</option>"; }).join("");
+  buildGridLayer(); recolorGrid();
+  if (g.meta.synthetic) banner("S2 layer is SYNTHETIC demo data for this preview - no real grid published for this client yet.");
+  startDemo();
+  renderYears(); renderCompare();
+  return loadWeeklyGrid();
+}).then(function (wg) { S.weeklyGrid = wg; });
+}).catch(function (err) { console.error("live_dashboard failed to boot:", err); });
+</script>
+
+<script src="assets/brand-logo.js"></script>
+<script>initBrandLogo('assets/img/brand/');</script>
+</body>
+</html>
