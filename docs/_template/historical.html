@@ -61,7 +61,7 @@
 
   <p class="status-line" id="imagery-status"><span class="dot"></span><span data-i18n="imagery.loading">Loading monthly imagery&hellip;</span></p>
 
-  <div class="control-row" style="margin-bottom:14px;">
+  <div class="control-row" style="margin-bottom:14px; display:flex; align-items:center; flex-wrap:wrap; gap:10px;">
     <div class="segmented" role="group" aria-label="Imagery index" id="imagery-index-group">
       <button type="button" data-index="ndvi" aria-pressed="true">NDVI</button>
       <button type="button" data-index="ndwi" aria-pressed="false">NDWI</button>
@@ -70,17 +70,20 @@
       <button type="button" data-granularity="month" aria-pressed="true" data-i18n="imagery.granularity_monthly">Monthly</button>
       <button type="button" data-granularity="week" aria-pressed="false" data-i18n="imagery.granularity_weekly">Weekly</button>
     </div>
+    <button type="button" class="btn-fs" id="imageryFsToggle" data-i18n="imagery.fullscreen_enter">Fullscreen</button>
   </div>
-  <div class="imagery-viewer">
-    <img id="imageryImg" alt="Monthly index composite">
+  <div class="imagery-fullscreen-wrap" id="imageryFsWrap">
+    <div class="imagery-viewer">
+      <img id="imageryImg" alt="Monthly index composite">
+    </div>
+    <div class="imagery-controls">
+      <button type="button" id="imageryPrev" aria-label="Previous month">&larr;</button>
+      <input type="range" id="imagerySlider" min="0" max="11" step="1" value="11" aria-label="Month">
+      <button type="button" id="imageryNext" aria-label="Next month">&rarr;</button>
+      <span id="imageryMonthLabel" class="imagery-month"></span>
+    </div>
+    <div class="imagery-timeline" id="imageryTimeline" role="img" aria-label="Month timeline"></div>
   </div>
-  <div class="imagery-controls">
-    <button type="button" id="imageryPrev" aria-label="Previous month">&larr;</button>
-    <input type="range" id="imagerySlider" min="0" max="11" step="1" value="11" aria-label="Month">
-    <button type="button" id="imageryNext" aria-label="Next month">&rarr;</button>
-    <span id="imageryMonthLabel" class="imagery-month"></span>
-  </div>
-  <div class="imagery-timeline" id="imageryTimeline" role="img" aria-label="Month timeline"></div>
 </section>
 
 <section class="section">
@@ -117,8 +120,7 @@
 </section>
 
 <footer class="site-footer" data-i18n-html="footer.html">
-  Verdantis pilot &middot; data refreshed locally and republished by hand, not a live backend &middot;
-  <a href="https://github.com/MichalBartek-14/Verdantis" target="_blank" rel="noopener">source on GitHub</a>
+  Verdantis pilot &middot; data refreshed locally and republished by hand, not a live backend
 </footer>
 
 <script>
@@ -247,6 +249,21 @@ async function loadImagery(t) {
     statusEl.textContent = t('js.imagery_error');
     console.error(err);
   }
+
+  // Fullscreen: picture + slider + timeline together, not the index/
+  // granularity toggles above them - same Fullscreen API pattern as the
+  // Live Dashboard's draw-tool card (docs/sensors/live-dashboard-<slug>.html).
+  const fsWrap = document.getElementById('imageryFsWrap');
+  const fsToggle = document.getElementById('imageryFsToggle');
+  function toggleImageryFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else fsWrap.requestFullscreen().catch(() => {});
+  }
+  fsToggle.addEventListener('click', toggleImageryFullscreen);
+  document.addEventListener('fullscreenchange', () => {
+    const on = document.fullscreenElement === fsWrap;
+    fsToggle.textContent = t(on ? 'imagery.fullscreen_exit' : 'imagery.fullscreen_enter');
+  });
 }
 
 window.VerdantisReady.then(({ t }) => {

@@ -17,7 +17,9 @@
     "lede": "Kompozity NDVI/NDWI za celú parcelu, posúvanie mesiac po mesiaci v 2-ročnom okne - dostatočne dlhom na porovnanie rovnakého obdobia (napr. septembra) medzi po sebe idúcimi rokmi, nielen zobrazenie posledného. NDMI je tu vynechané ako nadbytočné voči NDWI (oba vedľa seba nájdete v Prieskumníkovi sektorov). Tam, kde sú dostupné týždenné dáta, prepnite nižšie granularitu na podrobnejší pohľad na posledný rok.",
     "loading": "Načítavam mesačné snímky&hellip;",
     "granularity_monthly": "Mesačne",
-    "granularity_weekly": "Týždenne"
+    "granularity_weekly": "Týždenne",
+    "fullscreen_enter": "Celá obrazovka",
+    "fullscreen_exit": "Ukončiť celú obrazovku"
   },
   "weather": {
     "title": "Vlhkosť vs. počasie",

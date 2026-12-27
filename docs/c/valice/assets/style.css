@@ -580,6 +580,37 @@ table.data-table tr:last-child td { border-bottom: none; }
 .imagery-tick.active .imagery-tick-mark { width: 2px; height: 14px; background: var(--green); }
 .imagery-tick.active .imagery-tick-label { color: var(--green-dark); font-weight: 700; }
 
+/* Fullscreen toggle for the imagery viewer+controls+timeline as one unit
+   (not the index/granularity segmented controls above them). Same
+   Fullscreen API pattern as the Live Dashboard's draw-tool card. */
+.btn-fs {
+  font: inherit;
+  font-size: var(--text-sm);
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--text);
+  cursor: pointer;
+  margin-left: auto;
+}
+.btn-fs:hover { background: var(--bg-alt); }
+.imagery-fullscreen-wrap:fullscreen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  padding: 32px;
+}
+.imagery-fullscreen-wrap:fullscreen .imagery-viewer,
+.imagery-fullscreen-wrap:fullscreen .imagery-controls,
+.imagery-fullscreen-wrap:fullscreen .imagery-timeline {
+  max-width: min(1100px, 92vw);
+  width: 100%;
+}
+.imagery-fullscreen-wrap:fullscreen .imagery-viewer img { max-height: 70vh; width: auto; margin: 0 auto; }
+
 /* --- Trust strip + pilot enquiry form (docs/index.html) --------------- */
 .trust-section p { color: var(--text-muted); max-width: 70ch; }
 .trust-section p + p { margin-top: var(--space-4); }
